@@ -1218,6 +1218,177 @@ if (localStorage.getItem("agro_app_pin")) lockAppScreen();
   ml.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(mf));
   document.head.appendChild(ml);
 })();
-</script> 
+</script>
+ <script>
+// 👑 MASTER DEVICE BACKUP & 10-MINUTE CHANGE-ONLY SMART AUTO SYNC
+(function() {
+  var MASTER_KEY = "vyapar_is_master_device_v1";
+  var LAST_HASH_KEY = "vyapar_last_synced_hash_v1";
+  var LAST_TIME_KEY = "vyapar_last_synced_time_v1";
+
+  function isMasterDevice() {
+    return localStorage.getItem(MASTER_KEY) === "YES";
+  }
+
+  function getActiveDbObject() {
+    return (typeof db !== "undefined" && db) ? db : null;
+  }
+
+  function getActiveSheetUrl() {
+    if (typeof shopCfg !== "undefined" && shopCfg && shopCfg.sheetUrl) return shopCfg.sheetUrl.trim();
+    return "";
+  }
+
+  function isDatabaseEmpty(d) {
+    if (!d || typeof d !== "object") return true;
+    var totalItems =
+      (Array.isArray(d.acc) ? d.acc.length : 0) +
+      (Array.isArray(d.ph) ? d.ph.length : 0) +
+      (Array.isArray(d.rep) ? d.rep.length : 0) +
+      (Array.isArray(d.tx) ? d.tx.length : 0) +
+      (Array.isArray(d.udh) ? d.udh.length : 0) +
+      (Array.isArray(d.sup) ? d.sup.length : 0);
+    return totalItems === 0;
+  }
+
+  // डेटा का यूनिक फिंगरप्रिंट (Hash) निकालना ताकि केवल बदलाव होने पर ही सेव हो
+  function getDbFingerprint(d) {
+    return JSON.stringify({
+      acc: d.acc || [],
+      ph: d.ph || [],
+      rep: d.rep || [],
+      tx: d.tx || [],
+      udh: d.udh || [],
+      sup: d.sup || [],
+      dem: d.dem || []
+    });
+  }
+
+  // 1) '☁️ डेटा बैकअप & PIN' पैनल में Master Device कंट्रोल बॉक्स जोड़ना
+  function injectMasterBackupUI() {
+    var bakPanel = document.getElementById("p-bak");
+    if (!bakPanel || document.getElementById("master-device-box")) return;
+
+    var box = document.createElement("div");
+    box.id = "master-device-box";
+    box.style.cssText = "background:#0f172a; border:2px solid #facc15; border-radius:10px; padding:14px; margin-bottom:16px;";
+    box.innerHTML =
+      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
+        '<div>' +
+          '<h3 style="margin:0 0 4px 0; color:#fde047;">👑 Master Backup डिवाइस कंट्रोल</h3>' +
+          '<div id="master-status-lbl" style="font-size:13px; font-weight:bold;"></div>' +
+          '<div id="master-last-sync-lbl" style="font-size:12px; color:#94a3b8; margin-top:3px;"></div>' +
+        '</div>' +
+        '<button type="button" id="btn-toggle-master" style="padding:10px 16px; border-radius:8px; font-weight:bold; cursor:pointer; border:1px solid #fde047;"></button>' +
+      '</div>' +
+      '<p style="font-size:12px; color:#cbd5e1; margin:8px 0 0 0;">🛡️ <b>सुरक्षा नियम:</b> केवल Master डिवाइस ही हर 10 मिनट में (बदलाव होने पर) Google Sheet पर डेटा भेजेगा। खाली डेटा कभी अपलोड नहीं होगा।</p>';
+
+    bakPanel.insertBefore(box, bakPanel.children[1] || null);
+    updateMasterUI();
+
+    document.getElementById("btn-toggle-master").onclick = function() {
+      if (isMasterDevice()) {
+        if (confirm("क्या आप इस डिवाइस से Master Backup का अधिकार हटाना चाहते हैं?")) {
+          localStorage.removeItem(MASTER_KEY);
+          updateMasterUI();
+        }
+      } else {
+        if (confirm("👑 क्या आप इस डिवाइस को 'Master Backup Device' बनाना चाहते हैं?\n\nअब केवल इसी डिवाइस का डेटा Google Sheet पर हर 10 मिनट में (बदलाव होने पर) सेव होगा।")) {
+          localStorage.setItem(MASTER_KEY, "YES");
+          updateMasterUI();
+          runSmartAutoBackup(true);
+        }
+      }
+    };
+  }
+
+  function updateMasterUI() {
+    var lbl = document.getElementById("master-status-lbl");
+    var btn = document.getElementById("btn-toggle-master");
+    var lastLbl = document.getElementById("master-last-sync-lbl");
+    if (!lbl || !btn) return;
+
+    if (isMasterDevice()) {
+      lbl.innerHTML = "✅ यह डिवाइस <b>MASTER BACKUP DEVICE</b> है (ऑटो-सिंक चालू)";
+      lbl.style.color = "#4ade80";
+      btn.innerText = "🔓 Master हटाएं";
+      btn.style.background = "#dc2626";
+      btn.style.color = "#fff";
+    } else {
+      lbl.innerHTML = "👁️ यह सामान्य डिवाइस है (ऑटो-बैकअप बंद — डेटा सुरक्षित)";
+      lbl.style.color = "#fbbf24";
+      btn.innerText = "👑 इस डिवाइस को Master Backup बनाएं";
+      btn.style.background = "#16a34a";
+      btn.style.color = "#fff";
+    }
+
+    var lastTime = localStorage.getItem(LAST_TIME_KEY);
+    if (lastLbl) {
+      lastLbl.innerText = lastTime ? ("🕒 आखिरी क्लाउड बैकअप: " + lastTime) : "🕒 अभी तक कोई ऑटो-बैकअप नहीं भेजा गया";
+    }
+  }
+
+  // 2) मैनुअल 'मेरी Google Sheet पर सेव करें' बटन पर भी Master और खाली डेटा सुरक्षा लगाना
+  window.syncToCustomerGoogleSheet = function() {
+    if (!isMasterDevice()) {
+      return alert("⛔ यह डिवाइस Master Backup नहीं है!\n\nगलत या पुराने डेटा को Google Sheet पर जाने से रोकने के लिए पहले ऊपर '👑 इस डिवाइस को Master Backup बनाएं' पर क्लिक करें।");
+    }
+    var sheetUrl = getActiveSheetUrl();
+    if (!sheetUrl) {
+      return alert("⚠️ पहले ⚙️ दुकान सेटिंग्स में अपनी Google Sheet Web App URL डालें!");
+    }
+    var d = getActiveDbObject();
+    if (isDatabaseEmpty(d)) {
+      return alert("⛔ डेटाबेस बिल्कुल खाली (0 एंट्री) है! खाली डेटा Google Sheet पर सेव नहीं किया जा सकता।");
+    }
+    runSmartAutoBackup(true);
+  };
+
+  // 3) स्मार्ट ऑटो-बैकअप इंजन (हर 10 मिनट में केवल बदलाव होने पर)
+  function runSmartAutoBackup(isManual) {
+    if (!isMasterDevice()) return;
+
+    var sheetUrl = getActiveSheetUrl();
+    if (!sheetUrl) return;
+
+    var d = getActiveDbObject();
+    if (isDatabaseEmpty(d)) return;
+
+    var currentHash = getDbFingerprint(d);
+    var lastHash = localStorage.getItem(LAST_HASH_KEY) || "";
+
+    // यदि कोई नया बदलाव या नई एंट्री नहीं हुई है, तो बैकअप न भेजें
+    if (!isManual && currentHash === lastHash) {
+      return;
+    }
+
+    var shopName = (typeof shopCfg !== "undefined" && shopCfg.shop) ? shopCfg.shop : "Shop Backup";
+    fetch(sheetUrl, {
+      method: "POST",
+      mode: "no-cors",
+      body: JSON.stringify({
+        summary: shopName + " [MASTER]",
+        fullBackup: JSON.stringify(d)
+      })
+    }).then(function() {
+      localStorage.setItem(LAST_HASH_KEY, currentHash);
+      var timeStr = new Date().toLocaleString("en-IN");
+      localStorage.setItem(LAST_TIME_KEY, timeStr);
+      updateMasterUI();
+      if (isManual) alert("✅ Master डिवाइस का डेटा Google Sheet पर सुरक्षित सेव हो गया!");
+    }).catch(function() {
+      if (isManual) alert("❌ इंटरनेट या Google Sheet URL जांचें!");
+    });
+  }
+
+  // हर 10 मिनट (600,000 मिलीसेकंड) में ऑटो-चेक चलाना
+  setInterval(function() {
+    runSmartAutoBackup(false);
+  }, 10 * 60 * 1000);
+
+  // पेज लोड होने पर UI लगाना
+  setInterval(injectMasterBackupUI, 600);
+})();
+</script>
 </body>
 </html>
