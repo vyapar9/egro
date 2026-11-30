@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Krishi Vyapar Pro — खाद, बीज एवं दवाई मैनेजर</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+  body { margin: 0; padding: 12px; background: radial-gradient(circle at top, #052e16 0%, #090d0c 65%, #030706 100%); color: #fff; overflow-x: hidden; }
+  #bg-marquee {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: 0; display: flex; flex-direction: column;
+    justify-content: space-around; opacity: 0.13; overflow: hidden;
+  }
+  .move-row { white-space: nowrap; font-size: 40px; font-weight: 900; }
+  .row-y { color: #facc15; animation: moveL 18s linear infinite; }
+  .row-r { color: #34d399; animation: moveR 22s linear infinite; }
+  .row-g { color: #38bdf8; animation: moveL 20s linear infinite; }
+  @keyframes moveL { 0% { transform: translateX(100vw); } 100% { transform: translateX(-100%); } }
+  @keyframes moveR { 0% { transform: translateX(-100%); } 100% { transform: translateX(100vw); } }
+
+  .wrap { position: relative; z-index: 2; max-width: 1280px; margin: 0 auto; }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    background: rgba(6, 24, 18, 0.94); border: 1px solid #10b981; padding: 8px 14px; border-radius: 10px; margin-bottom: 12px;
+  }
+  .poster {
+    background: linear-gradient(135deg, #022c22 0%, #065f46 45%, #78350f 85%, #022c22 100%);
+    border: 3px solid #34d399; border-radius: 15px; padding: 18px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap;
+    box-shadow: 0 0 30px rgba(16, 185, 129, 0.5), 0 0 15px rgba(251, 191, 36, 0.35);
+    position: relative; overflow: hidden;
+  }
+  #owner-photo {
+    width: 110px; height: 110px; border-radius: 50%; object-fit: cover;
+    border: 4px solid #facc15; background: #064e3b;
+  }
+  .photo-btn {
+    background: #d97706; color: #fff; padding: 5px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: bold; cursor: pointer; border: 1px solid #fde047;
+    display: inline-block; margin-top: 6px;
+  }
+  .owner-pill {
+    background: linear-gradient(90deg, #022c22, #14532d); border: 2px solid #fbbf24; padding: 6px 18px;
+    border-radius: 25px; font-size: 15px; font-weight: bold; display: inline-block; margin: 6px 0;
+  }
+  .tag {
+    padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: bold; display: inline-block; margin: 2px; border: 1px solid;
+  }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; background: rgba(6, 24, 18, 0.94); border: 1px solid #10b981; padding: 10px; border-radius: 10px; }
+  .tbtn { color: #fff; border: 1px solid #fde047; padding: 9px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
+  .tbtn.active { box-shadow: 0 0 16px rgba(52, 211, 153, 0.9); transform: translateY(-2px); border: 2px solid #ffffff !important; }
+
+  .panel { display: none; background: linear-gradient(180deg, #0f1c18 0%, #09120f 100%); border: 1px solid #10b981; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .panel.active { display: block; }
+  h2, h3 { color: #facc15; margin-top: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { border-radius: 8px; padding: 14px; border-top: 4px solid #facc15; }
+  .kval { font-size: 22px; font-weight: bold; color: #4ade80; margin-top: 5px; }
+
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  input, select { width: 100%; padding: 9px; background: #132a23; border: 1px solid #34d399; color: #fff; border-radius: 6px; font-size: 14px; }
+  .abtn { background: #16a34a; color: #fff; border: 1px solid #facc15; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+  .ebtn { background: #eab308; color: #000; border: 1px solid #fff; padding: 6px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-right: 4px; }
+  .dbtn { background: #dc2626; color: #fff; border: 1px solid #facc15; padding: 6px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+  .cat-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .cbtn { background: #132a23; color: #facc15; border: 1px solid #34d399; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 13px; }
+  .cbtn.active { background: #16a34a; color: #fff; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th { padding: 9px; text-align: left; color: #fef08a; }
+  td { padding: 9px; border-bottom: 1px solid #1e3a31; }
+  tbody tr:hover { background: rgba(52, 211, 153, 0.1); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.86); z-index: 99999; display: none; justify-content: center; align-items: center; padding: 14px; }
+  .modal-box { background: #091511; border: 2px solid #facc15; border-radius: 14px; padding: 20px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div id="bg-marquee">
+  <div class="move-row row-y" id="mq1">🌾 KRISHI VYAPAR PRO • खाद, बीज एवं कीटनाशक केंद्र 🌾</div>
+  <div class="move-row row-r" id="mq2">★ यूरिया • DAP • उन्नत बीज • कीटनाशक दवाई • किसान खाता ★</div>
+  <div class="move-row row-g" id="mq3">🌾 KRISHI VYAPAR PRO • DIGITAL KRISHI SEVA KENDRA 🌾</div>
+</div>
+
+<div class="wrap">
+  <!-- Top License & Shop Settings Bar -->
+  <div class="top-bar">
+    <div id="license-status-badge" style="font-size:13px; font-weight:bold; color:#fde047;">⏳ लाइसेंस चेक हो रहा है...</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" onclick="openShopSettingsModal()" style="background:linear-gradient(135deg,#0d9488,#115e59); color:#fff; border:1px solid #fde047; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">⚙️ कृषि केंद्र सेटिंग्स (Shop & Sheet)</button>
+      <button type="button" onclick="openLicenseModal(false)" style="background:linear-gradient(135deg,#d97706,#b45309); color:#fff; border:1px solid #fde047; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">🔑 प्लान / लाइसेंस Key</button>
+    </div>
+  </div>
+
+  <!-- Main Poster Banner with Left & Right Shree Ganesh Ji -->
+  <div class="poster" id="main-poster">
+    <div style="text-align:center;">
+      <img id="owner-photo" alt="Krishi Kendra Logo"><br>
+      <label class="photo-btn" for="photo-input">📸 केंद्र / मालिक की फोटो</label>
+      <input type="file" id="photo-input" accept="image/*" style="display:none;">
+    </div>
+    <div style="text-align:center; flex:1; min-width:260px;">
+      <div id="disp-tagline" style="background:#d97706; padding:3px 12px; border-radius:20px; font-size:12px; font-weight:bold; display:inline-block;">★ भरोसेमंद खाद, उन्नत बीज एवं कीटनाशक दवाई केंद्र ★</div>
+      <div style="display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; margin:6px 0;">
+        <div id="ganesh-left" style="display:flex; align-items:center; justify-content:center; flex-shrink:0;"></div>
+        <h1 id="disp-shop-name" style="font-size:28px; margin:0; color:#facc15;">🌾 BALAJI AGRO KENDRA 🌾</h1>
+        <div id="ganesh-right" style="display:flex; align-items:center; justify-content:center; flex-shrink:0;"></div>
+      </div>
+      <div class="owner-pill">👤 प्रोपराइटर: <span id="disp-owner-name" style="color:#facc15;">Shop Owner</span> | 📞 <span id="disp-shop-phone" style="color:#4ade80;">0000000000</span></div>
+      <div id="disp-shop-addr" style="font-size:13px; color:#d1fae5; margin-bottom:6px;">📍 मुख्य मंडी रोड, भारत</div>
+      <div>
+        <span class="tag" style="background:#7f1d1d; border-color:#f87171; color:#fee2e2;">🌾 रासायनिक व जैविक खाद</span>
+        <span class="tag" style="background:#78350f; border-color:#fbbf24; color:#fef3c7;">🌱 प्रमाणित उन्नत बीज</span>
+        <span class="tag" style="background:#1e3a8a; border-color:#60a5fa; color:#dbeafe;">🧪 कीटनाशक एवं फसल दवाई</span>
+      </div>
+    </div>
+  </div>
+  <!-- Navigation Tabs (Emerald, Ruby & Sunset Multi-Color Theme) -->
+  <div class="tabs">
+    <button class="tbtn active" style="background:linear-gradient(135deg,#0d9488,#115e59);" onclick="openTab('dash', this)">📊 डैशबोर्ड</button>
+    <button class="tbtn" style="background:linear-gradient(135deg,#e11d48,#9f1239);" onclick="openTab('acc', this)">🌾 खाद-बीज-दवाई स्टॉक</button>
+    <button class="tbtn" style="background:linear-gradient(135deg,#d97706,#92400e);" onclick="openTab('ph', this)">🚜 थोक गोदाम / लॉट</button>
+    <button class="tbtn" style="background:linear-gradient(135deg,#4f46e5,#3730a3);" onclick="openTab('rep', this)">📋 किसान एडवांस ऑर्डर</button>
+    <button class="tbtn" style="background:linear-gradient(135deg,#16a34a,#166534);" onclick="openTab('tx', this)">📒 नया लेन-देन / बिक्री</button>
+    <button class="tbtn" style="background:linear-gradient(135deg,#c026d3,#86198f);" onclick="openTab('udh', this)">📕 किसान उधारी खाता</button>
+    <button class="tbtn" style="background:linear-gradient(135deg,#0284c7,#075985);" onclick="openTab('sup', this)">🚚 कंपनी / डीलर खाता</button>
+    <button class="tbtn" style="background:linear-gradient(135deg,#ea580c,#9a3412);" onclick="openTab('bak', this)">☁️ डेटा बैकअप & PIN</button>
+  </div>
+
+  <!-- 1. Dashboard -->
+  <div id="p-dash" class="panel active">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+      <h2 style="margin:0;">📊 कृषि केंद्र का लाइव हिसाब</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="sendDailyClosingReport()" style="background:#16a34a; color:#fff; border:1px solid #86efac; padding:7px 12px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px;">📲 आज का हिसाब WhatsApp करें</button>
+        <button type="button" onclick="openDemandModal()" id="btn-demand-count" style="background:#d97706; color:#fff; border:1px solid #fde047; padding:7px 12px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px;">📝 कंपनी से मंगवाना है (0)</button>
+      </div>
+    </div>
+
+    <!-- Global Quick Search -->
+    <div style="margin-bottom:14px; background:#091511; border:1px solid #34d399; border-radius:8px; padding:10px;">
+      <input type="text" id="global-search-inp" onkeyup="runGlobalSearch()" placeholder="🔍 क्विक सर्च: किसान का नाम, मोबाइल नंबर या दवाई/खाद लिखें (बिक्री + उधारी + ऑर्डर सब देखें)..." style="border:2px solid #10b981; font-weight:bold;">
+      <div id="global-search-res" style="display:none; margin-top:8px; max-height:220px; overflow-y:auto;"></div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi" style="background:linear-gradient(135deg,#134e4a,#09120f); border-top-color:#2dd4bf;"><div>आज की बिक्री (Today)</div><div class="kval" id="k-today">₹0</div></div>
+      <div class="kpi" style="background:linear-gradient(135deg,#881337,#09120f); border-top-color:#fb7185;"><div>इस महीने की बिक्री</div><div class="kval" id="k-month">₹0</div></div>
+      <div class="kpi" style="background:linear-gradient(135deg,#78350f,#09120f); border-top-color:#fbbf24;"><div>कुल आमदनी (Income)</div><div class="kval" id="k-in">₹0</div></div>
+      <div class="kpi" style="background:linear-gradient(135deg,#7f1d1d,#09120f); border-top-color:#f87171;"><div>कुल खर्च (Expense)</div><div class="kval" id="k-ex" style="color:#f87171;">₹0</div></div>
+      <div class="kpi" style="background:linear-gradient(135deg,#701a75,#09120f); border-top-color:#e879f9; cursor:pointer;" onclick="openTab('udh', document.querySelectorAll('.tbtn')[5])"><div>📕 कुल किसान उधारी बाकी</div><div class="kval" id="k-udh" style="color:#fbbf24;">₹0</div></div>
+      <div class="kpi" style="background:linear-gradient(135deg,#065f46,#09120f); border-top-color:#34d399; cursor:pointer;" onclick="setOpeningCash()"><div>👛 गल्ले में असली नकद <small>(सेट ✎)</small></div><div class="kval" id="k-cash">₹0</div></div>
+      <div class="kpi" style="background:linear-gradient(135deg,#312e81,#09120f); border-top-color:#818cf8;"><div>खाद-बीज-दवाई स्टॉक कीमत</div><div class="kval" id="k-av">₹0</div></div>
+      <div class="kpi" style="background:linear-gradient(135deg,#9a3412,#09120f); border-top-color:#fdba74;"><div>गोदाम लॉट / किसान ऑर्डर</div><div class="kval" id="k-pr">0 / 0</div></div>
+    </div>
+    <div style="background:#132a23; border:1px solid #facc15; border-radius:10px; padding:14px;">
+      <h3 style="margin-bottom:8px;">🛒 आज क्या-क्या बिका और आज का हिसाब (<span id="today-label"></span>)</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr style="background:linear-gradient(90deg,#0f766e,#115e59);"><th>प्रकार</th><th>किसान</th><th>खाद / बीज / दवाई</th><th>मात्रा</th><th>रकम ₹</th></tr></thead>
+          <tbody id="today-sales-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Fertilizer, Seeds & Pesticide Stock -->
+  <div id="p-acc" class="panel">
+    <h2>🌾 खाद, बीज एवं दवाई स्टॉक जोड़ें / बदलें</h2>
+    <div class="fgrid">
+      <select id="a-cat" onchange="onCatSelectChange(this)">
+        <option value="Fertilizer">🌾 खाद (Urea / DAP / Potash)</option>
+        <option value="Insecticide">🧪 कीटनाशक दवाई (Insecticide)</option>
+        <option value="Herbicide">🌿 खरपतवारनाशी (Herbicide)</option>
+        <option value="Fungicide">🍄 फफूंदनाशक (Fungicide)</option>
+        <option value="Seeds">🌱 उन्नत बीज (Seeds)</option>
+        <option value="Tonic">💧 टॉनिक / ग्रोथ प्रमोटर (Tonic)</option>
+        <option value="Tools">🚜 स्प्रे पंप / कृषि यंत्र</option>
+        <option value="Other">📦 अन्य कृषि उत्पाद (Other)</option>
+      </select>
+      <input id="a-name" placeholder="उत्पाद का नाम (जैसे: यूरिया 45kg, कोराजन 150ml) *">
+      <input id="a-buy" type="number" placeholder="खरीद कीमत ₹">
+      <input id="a-sell" type="number" placeholder="बिक्री कीमत ₹">
+      <input id="a-qty" type="number" value="1" placeholder="मात्रा (बोरी / बोतल / पैकेट)">
+    </div>
+    <button class="abtn" id="acc-save-btn" onclick="addAcc()">+ स्टॉक जोड़ें</button>
+    <button class="dbtn" id="acc-cancel-btn" style="display:none; margin-left:6px;" onclick="cancelEditAcc()">रद्द करें</button>
+
+    <div class="cat-bar" id="cat-filter-bar"></div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr style="background:linear-gradient(90deg,#be123c,#881337);"><th>कैटेगरी / फोल्डर</th><th>उत्पाद का नाम</th><th>खरीद ₹</th><th>बिक्री ₹</th><th>स्टॉक मात्रा</th><th>एक्शन</th></tr></thead>
+        <tbody id="t-acc"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. Bulk Godown / Company Lot Entry -->
+  <div id="p-ph" class="panel">
+    <h2>🚜 थोक गोदाम लॉट व बैच / एक्सपायरी रजिस्टर</h2>
+    <div class="fgrid">
+      <input id="p-mod" placeholder="उत्पाद व कंपनी नाम (जैसे: Bayer Confidor) *">
+      <input id="p-imei" placeholder="बैच नंबर / एक्सपायरी डेट *">
+      <input id="p-from" placeholder="कंपनी / थोक डीलर का नाम">
+      <input id="p-sphone" type="number" placeholder="डीलर मोबाइल नंबर">
+      <input id="p-aadhaar" placeholder="बिल / चालान नंबर">
+      <input id="p-buy" type="number" placeholder="कुल खरीद ₹">
+      <input id="p-sell" type="number" placeholder="अनुमानित बिक्री ₹">
+    </div>
+    <button class="abtn" id="ph-save-btn" onclick="addPh()">+ गोदाम लॉट में जोड़ें</button>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr style="background:linear-gradient(90deg,#b45309,#78350f);"><th>उत्पाद व कंपनी</th><th>बैच / एक्सपायरी</th><th>डीलर व नंबर</th><th>चालान नं.</th><th>खरीद ₹</th><th>बिक्री ₹</th><th>एक्शन</th></tr></thead>
+        <tbody id="t-ph"></tbody>
+      </table>
+    </div>
+  </div>
+  <!-- 4. Farmer Advance Order / Crop Advisory Slip -->
+  <div id="p-rep" class="panel">
+    <h2>📋 किसान एडवांस ऑर्डर / फसल दवाई पर्ची</h2>
+    <div class="fgrid">
+      <input id="r-cust" placeholder="किसान का नाम व गाँव *">
+      <input id="r-mob" type="number" placeholder="WhatsApp मोबाइल (10 अंक)">
+      <input id="r-ph" placeholder="फसल / ऑर्डर सामान *">
+      <input id="r-iss" placeholder="फसल की बीमारी / दवाई विवरण *">
+      <input id="r-cost" type="number" placeholder="अनुमानित बिल ₹">
+    </div>
+    <button class="abtn" id="rep-save-btn" onclick="addRep()">+ किसान ऑर्डर बनाएं</button>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr style="background:linear-gradient(90deg,#3730a3,#312e81);"><th>किसान व गाँव</th><th>मोबाइल</th><th>फसल / सामान</th><th>दवाई विवरण</th><th>रकम ₹</th><th>एक्शन</th></tr></thead>
+        <tbody id="t-rep"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. New Transaction / Sales -->
+  <div id="p-tx" class="panel">
+    <h2>📒 नया लेन-देन / बिक्री (100% Single Entry)</h2>
+    <div class="fgrid">
+      <select id="x-mode" onchange="toggleTxMode()">
+        <option value="acc_sale">🌾 खाद / बीज / दवाई बिक्री (स्टॉक से कम होगा)</option>
+        <option value="rep_delivery">📋 किसान ऑर्डर डिलीवरी (ऑर्डर से हटेगा)</option>
+        <option value="sh_sale">🚜 थोक गोदाम लॉट बिक्री (स्टॉक से घटेगा)</option>
+        <option value="other_inc">💰 अन्य आमदनी (उधारी वसूली / अन्य)</option>
+        <option value="expense">💸 दुकान खर्च / गाड़ी भाड़ा / भुगतान</option>
+      </select>
+
+      <select id="x-cat" onchange="onCatSelectChange(this); fillAccDropdown();">
+        <option value="All">सभी कृषि उत्पाद (All)</option>
+        <option value="Fertilizer">🌾 खाद (Urea / DAP / Potash)</option>
+        <option value="Insecticide">🧪 कीटनाशक दवाई (Insecticide)</option>
+        <option value="Herbicide">🌿 खरपतवारनाशी (Herbicide)</option>
+        <option value="Fungicide">🍄 फफूंदनाशक (Fungicide)</option>
+        <option value="Seeds">🌱 उन्नत बीज (Seeds)</option>
+        <option value="Tonic">💧 टॉनिक / ग्रोथ प्रमोटर (Tonic)</option>
+        <option value="Tools">🚜 स्प्रे पंप / कृषि यंत्र</option>
+        <option value="Other">📦 अन्य कृषि उत्पाद (Other)</option>
+      </select>
+
+      <select id="x-acc-item" onchange="autoFillPrice()"></select>
+      <select id="x-rep-item" style="display:none; border-color:#818cf8;" onchange="onSelectRepJob()"></select>
+      <select id="x-sh-item" style="display:none; border-color:#fbbf24;" onchange="onSelectShPhone()"></select>
+
+      <input id="x-qty" type="number" value="1" min="1" placeholder="मात्रा (Qty)" oninput="autoFillPrice()">
+      <input id="x-note" placeholder="विवरण / आइटम नाम" style="display:none;">
+      <input id="x-amt" type="number" placeholder="कुल रकम ₹ *">
+      <input id="x-due" type="number" placeholder="📕 उधार बाकी ₹ (यदि हो तो)" style="border-color:#f59e0b; color:#fde047;">
+      <input id="x-cname" placeholder="👨‍🌾 किसान का नाम (बिल के लिए)">
+      <input id="x-cphone" type="number" placeholder="📞 WhatsApp नंबर (10 अंक)">
+      <input id="x-date" type="date">
+    </div>
+    <button class="abtn" id="tx-save-btn" onclick="saveCleanTransaction()">✔️ एंट्री सेव करें व रंगीन पर्ची भेजें</button>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 8px 0; background:#132a23; padding:10px; border-radius:8px; border:1px solid #34d399;">
+      <button type="button" class="cbtn active" onclick="setTxFilter('ALL', this)">📋 सभी</button>
+      <button type="button" class="cbtn" onclick="setTxFilter('income', this)">💰 केवल आमदनी</button>
+      <button type="button" class="cbtn" onclick="setTxFilter('expense', this)">💸 केवल खर्च</button>
+      <input id="tx-search" onkeyup="drawAll()" placeholder="🔍 किसान का नाम, तारीख या दवाई खोजें..." style="flex:1; min-width:180px;">
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr style="background:linear-gradient(90deg,#15803d,#14532d);"><th>तारीख</th><th>प्रकार</th><th>किसान</th><th>मोबाइल</th><th>खाद / बीज / दवाई</th><th>मात्रा</th><th>रकम ₹</th><th>एक्शन</th></tr></thead>
+        <tbody id="t-tx"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 6. Farmer Udhaar Khata -->
+  <div id="p-udh" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+      <h2 style="margin:0;">📕 किसान उधारी खाता (Kisan Udhaar Ledger)</h2>
+      <div style="background:#701a75; color:#f5d0fe; padding:7px 14px; border-radius:8px; font-weight:bold;">कुल किसान उधारी बाकी: ₹<span id="udh-total-badge">0</span></div>
+    </div>
+    <div class="fgrid">
+      <input id="u-name" placeholder="किसान का नाम व गाँव *">
+      <input id="u-phone" type="number" placeholder="WhatsApp नंबर (10 अंक)">
+      <input id="u-item" placeholder="खाद / बीज / दवाई विवरण">
+      <input id="u-amt" type="number" placeholder="उधार राशि ₹ *">
+    </div>
+    <button class="abtn" onclick="addManualUdhaar()">➕ सीधा किसान उधार जोड़ें</button>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr style="background:linear-gradient(90deg,#a21caf,#701a75);"><th>तारीख</th><th>किसान व नंबर</th><th>विवरण</th><th>बाकी ₹</th><th>एक्शन</th></tr></thead>
+        <tbody id="t-udh"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. Company / Wholesale Dealer Khata -->
+  <div id="p-sup" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+      <h2 style="margin:0;">🚚 खाद-बीज कंपनी / थोक डीलर खाता</h2>
+      <div style="background:#075985; color:#bae6fd; padding:7px 14px; border-radius:8px; font-weight:bold;">कुल कंपनी / डीलर बकाया: ₹<span id="sup-total-badge">0</span></div>
+    </div>
+    <div class="fgrid">
+      <input id="s-name" placeholder="कंपनी / डीलर का नाम *">
+      <input id="s-phone" type="number" placeholder="WhatsApp नंबर (10 अंक)">
+      <input id="s-item" placeholder="माल विवरण / बिल नं.">
+      <input id="s-tot" type="number" placeholder="कुल बिल ₹ *">
+      <input id="s-paid" type="number" placeholder="अभी दिया नकद ₹">
+    </div>
+    <button class="abtn" onclick="addSupplierBill()">➕ डीलर बिल जोड़ें</button>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr style="background:linear-gradient(90deg,#0369a1,#075985);"><th>तारीख</th><th>कंपनी / डीलर</th><th>माल विवरण</th><th>कुल / जमा</th><th>बाकी देना ₹</th><th>एक्शन</th></tr></thead>
+        <tbody id="t-sup"></tbody>
+      </table>
+    </div>
+  </div>
+  <!-- 8. Data Backup, Google Sheet Sync & Security PIN -->
+  <div id="p-bak" class="panel">
+    <h2>☁️ डेटा बैकअप, क्लाउड सिंक एवं सुरक्षा लॉक</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+      <button class="abtn" onclick="downloadJsonBackup()">⬇️ पूरा बैकअप फाइल डाउनलोड करें (JSON)</button>
+      <label class="abtn" style="background:#0284c7; display:inline-block;">📥 बैकअप फाइल लोड करें <input type="file" accept=".json" onchange="restoreJsonBackup(event)" style="display:none;"></label>
+    </div>
+
+    <div style="background:#091511; border:2px solid #34d399; border-radius:10px; padding:14px; margin-bottom:16px;">
+      <h3 style="margin-bottom:6px; color:#34d399;">🌐 आपकी अपनी Google Sheet क्लाउड बैकअप</h3>
+      <p style="font-size:13px; color:#94a3b8; margin-top:0;">अपनी Google Apps Script Web App URL को <b>⚙️ कृषि केंद्र सेटिंग्स</b> में सेव करें और यहाँ से 1-क्लिक में क्लाउड बैकअप लें।</p>
+      <div id="cloud-status-txt" style="font-size:13px; color:#fde047; margin-bottom:10px;"></div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" class="abtn" style="background:#0d9488;" onclick="syncToCustomerGoogleSheet()">⬆️ मेरी Google Sheet पर सेव करें</button>
+        <button type="button" class="abtn" style="background:#d97706;" onclick="restoreFromCustomerGoogleSheet()">☁️ Google Sheet से डेटा वापस लाएं</button>
+      </div>
+    </div>
+
+    <div style="background:#091511; border:2px solid #f59e0b; border-radius:10px; padding:14px;">
+      <h3 style="margin-bottom:6px;">🔐 सुरक्षा PIN लॉक सेटिंग</h3>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" class="abtn" style="background:#7c3aed;" onclick="setupOrChangePin()">🔑 4-अंकों का PIN सेट / बदलें</button>
+        <button type="button" class="dbtn" onclick="lockAppScreen()">🔒 अभी ऐप लॉक करें</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Shop Settings Modal -->
+<div id="shop-settings-modal" class="modal-bg">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #1e3a31; padding-bottom:8px; margin-bottom:12px;">
+      <h3 style="margin:0;">⚙️ कृषि सेवा केंद्र की सेटिंग्स करें</h3>
+      <button type="button" class="dbtn" onclick="document.getElementById('shop-settings-modal').style.display='none'">✖</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <input id="set-shop-name" placeholder="🌾 कृषि केंद्र का नाम (जैसे: Balaji Agro Kendra)">
+      <input id="set-owner-name" placeholder="👤 मालिक / प्रोपराइटर का नाम">
+      <input id="set-shop-phone" type="number" placeholder="📞 WhatsApp / मोबाइल नंबर (10 अंक)">
+      <input id="set-shop-addr" placeholder="📍 केंद्र का पूरा पता (मंडी / गाँव / शहर)">
+      <input id="set-tagline" placeholder="✨ टैगलाइन (जैसे: भरोसेमंद खाद, बीज एवं कीटनाशक केंद्र)">
+      <input id="set-sheet-url" placeholder="🌐 आपकी Google Sheet Web App URL (वैकल्पिक)">
+      <button type="button" class="abtn" style="padding:11px; font-size:15px;" onclick="saveShopSettings()">✔️ सेटिंग्स सेव करें</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2-Day Free Trial & Activation Key License Modal (Same Key System) -->
+<div id="license-modal" class="modal-bg" style="z-index:999999;">
+  <div class="modal-box" style="text-align:center; border-color:#ef4444;">
+    <div style="font-size:40px;">🔐</div>
+    <h2 id="lic-modal-title" style="margin:4px 0; color:#fde047;">2 दिन का फ्री ट्रायल समाप्त!</h2>
+    <p id="lic-modal-desc" style="font-size:13px; color:#cbd5e1;">सॉफ्टवेयर को आगे चालू रखने के लिए प्लान चुनें और <b>Ajay Thakur (8770878509)</b> से Activation Key लें:</p>
+    <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin:8px 0;">
+      <div style="background:#132a23; border:1px solid #38bdf8; border-radius:8px; padding:6px;"><div style="color:#7dd3fc; font-size:12px;">1 महीना</div><div style="color:#4ade80; font-size:17px; font-weight:900;">₹149</div></div>
+      <div style="background:#132a23; border:1px solid #a855f7; border-radius:8px; padding:6px;"><div style="color:#d8b4fe; font-size:12px;">3 महीने</div><div style="color:#4ade80; font-size:17px; font-weight:900;">₹399</div></div>
+      <div style="background:#132a23; border:1px solid #f59e0b; border-radius:8px; padding:6px;"><div style="color:#fde047; font-size:12px;">6 महीने</div><div style="color:#4ade80; font-size:17px; font-weight:900;">₹749</div></div>
+      <div style="background:#132a23; border:1px solid #10b981; border-radius:8px; padding:6px;"><div style="color:#6ee7b7; font-size:12px;">1 साल</div><div style="color:#4ade80; font-size:17px; font-weight:900;">₹1499</div></div>
+    </div>
+    <div style="background:#132a23; border:1px solid #34d399; border-radius:10px; padding:10px; margin:8px 0;">
+      <div style="font-size:12px; color:#94a3b8;">आपका Device ID (यह नंबर भेजें):</div>
+      <div id="lic-device-id" style="font-size:21px; font-weight:900; color:#38bdf8; letter-spacing:2px; margin:3px 0;">DEV-0000</div>
+      <div style="font-size:13px; color:#4ade80; font-weight:bold;">📞 संपर्क: Ajay Thakur — 8770878509</div>
+      <a id="lic-wa-btn" href="#" style="display:inline-block; margin-top:6px; background:#16a34a; color:#fff; text-decoration:none; padding:7px 14px; border-radius:20px; font-weight:bold; font-size:13px;">📲 WhatsApp पर Key मांगें</a>
+    </div>
+    <input id="lic-key-input" placeholder="🔑 यहाँ Activation Key डालें..." style="text-align:center; font-size:16px; font-weight:bold; margin-bottom:8px; border-color:#facc15;">
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="abtn" style="flex:1; padding:10px;" onclick="activateLicenseKey()">✔️ Key से अनलॉक करें</button>
+      <button type="button" id="lic-close-btn" class="dbtn" style="display:none;" onclick="document.getElementById('license-modal').style.display='none'">बंद करें</button>
+    </div>
+  </div>
+</div>
+
+<div id="pin-lock-modal" class="modal-bg" style="z-index:999998;">
+  <div class="modal-box" style="max-width:350px; text-align:center;">
+    <div style="font-size:38px;">🛡️</div>
+    <h3>सुरक्षा PIN लॉक</h3>
+    <input type="password" id="pin-unlock-inp" maxlength="6" placeholder="••••" style="text-align:center; font-size:24px; letter-spacing:8px; margin-bottom:12px;">
+    <button type="button" class="abtn" style="width:100%; padding:10px;" onclick="verifyPinUnlock()">🔓 अनलॉक करें</button>
+  </div>
+</div>
+
+<div id="demand-modal" class="modal-bg">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">📝 कंपनी / मंडी से मंगवाना है (ऑर्डर लिस्ट)</h3>
+      <button type="button" class="dbtn" onclick="document.getElementById('demand-modal').style.display='none'">✖</button>
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input id="dem-item" placeholder="खाद / बीज / दवाई का नाम...">
+      <input id="dem-qty" type="number" value="1" min="1" style="width:80px;">
+      <button type="button" class="abtn" onclick="addDemandItem()">➕</button>
+    </div>
+    <div id="dem-list" style="max-height:220px; overflow-y:auto; margin-bottom:10px;"></div>
+    <button type="button" class="abtn" style="width:100%;" onclick="sendDemandWa()">📲 पूरी लिस्ट WhatsApp पर भेजें</button>
+  </div>
+</div>
+<script>
+// 1. Ganpati Ji SVG (Left & Right) + Default Photo
+(function() {
+  function gSvg(id) {
+    return '<svg viewBox="0 0 140 145" width="95" height="100" xmlns="http://w3.org">' +
+      '<defs><linearGradient id="gd_' + id + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs>' +
+      '<circle cx="70" cy="68" r="60" fill="rgba(254,240,138,0.12)" stroke="url(#gd_' + id + ')" stroke-width="2.5"/>' +
+      '<path d="M52 38 L70 15 L88 38 Z" fill="url(#gd_' + id + ')"/>' +
+      '<rect x="49" y="37" width="42" height="5.5" rx="2.5" fill="#fde047"/>' +
+      '<path d="M48 46 C27 40,25 74,47 72 Z" fill="url(#gd_' + id + ')"/>' +
+      '<path d="M92 46 C113 40,115 74,93 72 Z" fill="url(#gd_' + id + ')"/>' +
+      '<path d="M48 46 C48 37,92 37,92 46 C94 61,85 72,76 75 C74 87,65 97,54 95 C48 94,48 86,55 86 C60 86,62 89,60 91 C65 91,68 83,67 75 C55 72,46 61,48 46 Z" fill="url(#gd_' + id + ')"/>' +
+      '<path d="M66 45 L70 53 L74 45" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<circle cx="59" cy="56" r="2.4" fill="#450a0a"/><circle cx="81" cy="56" r="2.4" fill="#450a0a"/>' +
+      '<text x="70" y="130" text-anchor="middle" fill="#fde047" font-size="11" font-weight="bold">॥ श्री गणेशाय नमः ॥</text></svg>';
+  }
+  document.getElementById("ganesh-left").innerHTML = gSvg("L");
+  document.getElementById("ganesh-right").innerHTML = gSvg("R");
+
+  var defPic = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23064e3b'/><circle cx='50' cy='38' r='18' fill='%23facc15'/><path d='M20 88 C20 65, 80 65, 80 88' fill='%2316a34a'/></svg>";
+  document.getElementById("owner-photo").src = localStorage.getItem("agro_shop_photo") || defPic;
+  document.getElementById("photo-input").onchange = function(e) {
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function(ev) {
+      document.getElementById("owner-photo").src = ev.target.result;
+      try { localStorage.setItem("agro_shop_photo", ev.target.result); } catch(err) {}
+    };
+    r.readAsDataURL(f);
+  };
+})();
+
+// 2. Krishi Kendra Settings
+var shopCfg = JSON.parse(localStorage.getItem("agro_shop_cfg") || '{"shop":"BALAJI AGRO KENDRA","owner":"Shop Owner","phone":"","addr":"मुख्य मंडी रोड, भारत","tag":"★ भरोसेमंद खाद, उन्नत बीज एवं कीटनाशक दवाई केंद्र ★","sheetUrl":""}');
+
+function applyShopConfig() {
+  document.title = shopCfg.shop + " — Krishi Manager";
+  document.getElementById("disp-shop-name").innerText = "🌾 " + shopCfg.shop + " 🌾";
+  document.getElementById("disp-owner-name").innerText = shopCfg.owner;
+  document.getElementById("disp-shop-phone").innerText = shopCfg.phone || "सेट करें";
+  document.getElementById("disp-shop-addr").innerText = "📍 " + shopCfg.addr;
+  document.getElementById("disp-tagline").innerText = shopCfg.tag;
+  document.getElementById("mq1").innerText = "🌾 " + shopCfg.shop + " • " + shopCfg.owner + " • " + shopCfg.phone + " 🌾";
+  document.getElementById("mq3").innerText = "🌾 " + shopCfg.shop + " • खाद, बीज एवं कीटनाशक केंद्र 🌾";
+  document.getElementById("cloud-status-txt").innerText = shopCfg.sheetUrl ? "✅ आपकी Google Sheet URL जुड़ी हुई है" : "⚠️ अभी Google Sheet URL सेट नहीं है (⚙️ कृषि केंद्र सेटिंग्स में डालें)";
+}
+
+function openShopSettingsModal() {
+  document.getElementById("set-shop-name").value = shopCfg.shop;
+  document.getElementById("set-owner-name").value = shopCfg.owner;
+  document.getElementById("set-shop-phone").value = shopCfg.phone;
+  document.getElementById("set-shop-addr").value = shopCfg.addr;
+  document.getElementById("set-tagline").value = shopCfg.tag;
+  document.getElementById("set-sheet-url").value = shopCfg.sheetUrl || "";
+  document.getElementById("shop-settings-modal").style.display = "flex";
+}
+
+function saveShopSettings() {
+  shopCfg.shop = document.getElementById("set-shop-name").value.trim() || "BALAJI AGRO KENDRA";
+  shopCfg.owner = document.getElementById("set-owner-name").value.trim() || "Shop Owner";
+  shopCfg.phone = document.getElementById("set-shop-phone").value.trim();
+  shopCfg.addr = document.getElementById("set-shop-addr").value.trim() || "मुख्य मंडी रोड";
+  shopCfg.tag = document.getElementById("set-tagline").value.trim() || "★ भरोसेमंद खाद, उन्नत बीज एवं कीटनाशक दवाई केंद्र ★";
+  shopCfg.sheetUrl = document.getElementById("set-sheet-url").value.trim();
+  localStorage.setItem("agro_shop_cfg", JSON.stringify(shopCfg));
+  applyShopConfig();
+  document.getElementById("shop-settings-modal").style.display = "none";
+  alert("✅ कृषि केंद्र की सेटिंग्स सेव हो गईं!");
+}
+
+// 3. 2-Day Free Trial + Activation Key + Anti-Date Tampering
+var devId = localStorage.getItem("agro_device_id");
+if (!devId) {
+  devId = "AGR-" + Math.floor(100000 + Math.random() * 900000);
+  localStorage.setItem("agro_device_id", devId);
+}
+var trialStart = Number(localStorage.getItem("agro_trial_start") || 0);
+if (!trialStart) {
+  trialStart = Date.now();
+  localStorage.setItem("agro_trial_start", String(trialStart));
+}
+
+function makeExpectedKey(idStr, planCode) {
+  var num = Number(String(idStr).replace(/\D/g, "")) || 123456;
+  var mult = (planCode === "1M") ? 7 : (planCode === "3M" ? 13 : (planCode === "6M" ? 17 : 19));
+  var code = ((num * mult) + 87709) % 900000 + 100000;
+  return "AJAY-" + planCode + "-" + code;
+}
+
+function checkLicenseStatus() {
+  var now = Date.now();
+  var lastSeen = Number(localStorage.getItem("agro_last_seen_ts") || 0);
+  var badge = document.getElementById("license-status-badge");
+
+  if (lastSeen > 0 && now < (lastSeen - 600000)) {
+    badge.innerHTML = "⚠️ सिस्टम की तारीख गलत (Back-Date) है!";
+    badge.style.color = "#f87171";
+    document.getElementById("lic-modal-title").innerText = "⚠️ सिस्टम की तारीख गलत पाई गई!";
+    openLicenseModal(true);
+    return false;
+  }
+  if (now > lastSeen) localStorage.setItem("agro_last_seen_ts", String(now));
+
+  var licData = JSON.parse(localStorage.getItem("agro_license_info") || "null");
+  if (licData && licData.valid && now < licData.exp) {
+    var leftDays = Math.ceil((licData.exp - now) / 86400000);
+    badge.innerHTML = "✅ एक्टिव लाइसेंस (" + licData.planName + " — " + leftDays + " दिन बाकी)";
+    badge.style.color = "#4ade80";
+    return true;
+  }
+
+  var remMs = (trialStart + 2 * 86400000) - now;
+  if (remMs > 0) {
+    badge.innerHTML = "⏳ 2-Day Free Trial चालू है (" + Math.ceil(remMs / 3600000) + " घंटे बाकी)";
+    badge.style.color = "#fde047";
+    return true;
+  } else {
+    badge.innerHTML = "🔒 फ्री ट्रायल समाप्त — Activation Key डालें";
+    badge.style.color = "#f87171";
+    openLicenseModal(true);
+    return false;
+  }
+}
+
+function openLicenseModal(forceLock) {
+  document.getElementById("lic-device-id").innerText = devId;
+  var waMsg = "नमस्ते Ajay Thakur जी, मुझे Krishi Vyapar Pro सॉफ्टवेयर के लिए Activation Key चाहिए।\nमेरा Device ID: " + devId;
+  var btn = document.getElementById("lic-wa-btn");
+  btn.href = "whatsapp://send?phone=918770878509&text=" + encodeURIComponent(waMsg);
+  btn.removeAttribute("target");
+  document.getElementById("lic-close-btn").style.display = forceLock ? "none" : "inline-block";
+  document.getElementById("license-modal").style.display = "flex";
+}
+
+function activateLicenseKey() {
+  var k = document.getElementById("lic-key-input").value.trim().toUpperCase();
+  var now = Date.now();
+  var plan = null;
+  if (k === makeExpectedKey(devId, "1M")) plan = { valid: true, plan: "1M", planName: "1 Month Plan (₹149)", exp: now + 30 * 86400000 };
+  else if (k === makeExpectedKey(devId, "3M")) plan = { valid: true, plan: "3M", planName: "3 Months Plan (₹399)", exp: now + 90 * 86400000 };
+  else if (k === makeExpectedKey(devId, "6M")) plan = { valid: true, plan: "6M", planName: "6 Months Plan (₹749)", exp: now + 180 * 86400000 };
+  else if (k === makeExpectedKey(devId, "1Y")) plan = { valid: true, plan: "1Y", planName: "1 Year Plan (₹1499)", exp: now + 365 * 86400000 };
+
+  if (!plan) return alert("❌ गलत Activation Key! कृपया सही Key डालें या 8770878509 पर संपर्क करें।");
+  localStorage.setItem("agro_license_info", JSON.stringify(plan));
+  document.getElementById("license-modal").style.display = "none";
+  checkLicenseStatus();
+  alert("🎉 बधाई हो! आपका " + plan.planName + " एक्टिवेट हो गया है!");
+}
+// 4. Main Krishi Database & Custom Folder Category System
+var db = JSON.parse(localStorage.getItem("agro_main_db")) || { acc: [], ph: [], rep: [], tx: [], udh: [], sup: [], dem: [] };
+if (!Array.isArray(db.acc)) db.acc = [];
+if (!Array.isArray(db.ph)) db.ph = [];
+if (!Array.isArray(db.rep)) db.rep = [];
+if (!Array.isArray(db.tx)) db.tx = [];
+if (!Array.isArray(db.udh)) db.udh = [];
+if (!Array.isArray(db.sup)) db.sup = [];
+if (!Array.isArray(db.dem)) db.dem = [];
+
+var customCats = JSON.parse(localStorage.getItem("agro_custom_cats") || "[]");
+var editAccIdx = -1, curCatFilter = "All", txTypeFilter = "ALL";
+var todayStr = new Date().toISOString().slice(0, 10);
+var monthPrefix = todayStr.slice(0, 7);
+document.getElementById("x-date").value = todayStr;
+document.getElementById("today-label").innerText = todayStr;
+
+function saveDb() {
+  localStorage.setItem("agro_main_db", JSON.stringify(db));
+  drawAll();
+}
+
+function renderCatDropdowns(selCat) {
+  ["a-cat", "x-cat"].forEach(function(id) {
+    var sel = document.getElementById(id);
+    var cur = sel.value;
+    Array.from(sel.querySelectorAll(".cust-opt")).forEach(function(o) { o.remove(); });
+    customCats.forEach(function(c) {
+      var o = document.createElement("option"); o.className = "cust-opt"; o.value = c; o.text = "📂 " + c; sel.appendChild(o);
+    });
+    var addO = document.createElement("option"); addO.className = "cust-opt"; addO.value = "__NEW__"; addO.text = "➕ नया फोल्डर / कैटेगरी बनाएं..."; sel.appendChild(addO);
+    if (selCat) sel.value = selCat;
+    else if (cur && cur !== "__NEW__") sel.value = cur;
+  });
+}
+
+function onCatSelectChange(sel) {
+  if (sel.value === "__NEW__") {
+    var nm = prompt("📂 नए फोल्डर / कैटेगरी का नाम लिखें (जैसे: जैविक खाद, स्प्रे मशीन पार्ट्स, सब्जी बीज):");
+    if (nm && nm.trim()) {
+      var clean = nm.trim();
+      if (!customCats.includes(clean)) { customCats.push(clean); localStorage.setItem("agro_custom_cats", JSON.stringify(customCats)); }
+      renderCatDropdowns(clean);
+      sel.value = clean;
+      if (sel.id === "x-cat") fillAccDropdown();
+    } else {
+      sel.value = (sel.id === "x-cat") ? "All" : "Other";
+    }
+  }
+}
+
+function openTab(id, btn) {
+  if (!checkLicenseStatus()) return;
+  document.querySelectorAll(".panel").forEach(function(p) { p.classList.remove("active"); });
+  document.querySelectorAll(".tbtn").forEach(function(b) { b.classList.remove("active"); });
+  document.getElementById("p-" + id).classList.add("active");
+  if (btn) btn.classList.add("active");
+  if (id === "tx") toggleTxMode();
+}
+
+function addAcc() {
+  var c = document.getElementById("a-cat").value;
+  var n = document.getElementById("a-name").value.trim();
+  if (!n) return alert("⚠️ कृपया खाद, बीज या दवाई का नाम लिखें!");
+  var obj = { c: c, n: n, b: Number(document.getElementById("a-buy").value || 0), s: Number(document.getElementById("a-sell").value || 0), q: Number(document.getElementById("a-qty").value || 0) };
+  if (editAccIdx >= 0) { db.acc[editAccIdx] = obj; cancelEditAcc(); }
+  else { db.acc.push(obj); document.getElementById("a-name").value = ""; document.getElementById("a-buy").value = ""; document.getElementById("a-sell").value = ""; document.getElementById("a-qty").value = "1"; }
+  saveDb();
+}
+function startEditAcc(i) {
+  var x = db.acc[i]; editAccIdx = i;
+  document.getElementById("a-cat").value = x.c || "Other"; document.getElementById("a-name").value = x.n;
+  document.getElementById("a-buy").value = x.b; document.getElementById("a-sell").value = x.s; document.getElementById("a-qty").value = x.q;
+  document.getElementById("acc-save-btn").innerText = "✔️ बदलाव सेव करें";
+  document.getElementById("acc-cancel-btn").style.display = "inline-block";
+}
+function cancelEditAcc() {
+  editAccIdx = -1; document.getElementById("a-name").value = ""; document.getElementById("a-buy").value = ""; document.getElementById("a-sell").value = ""; document.getElementById("a-qty").value = "1";
+  document.getElementById("acc-save-btn").innerText = "+ स्टॉक जोड़ें"; document.getElementById("acc-cancel-btn").style.display = "none";
+}
+
+function addPh() {
+  var m = document.getElementById("p-mod").value.trim(), im = document.getElementById("p-imei").value.trim();
+  if (!m) return alert("⚠️ कृपया उत्पाद व कंपनी का नाम लिखें!");
+  db.ph.push({ d: todayStr, m: m, i: im, f: document.getElementById("p-from").value.trim(), sp: document.getElementById("p-sphone").value.trim(), aa: document.getElementById("p-aadhaar").value.trim(), b: Number(document.getElementById("p-buy").value || 0), s: Number(document.getElementById("p-sell").value || 0) });
+  ["p-mod","p-imei","p-from","p-sphone","p-aadhaar","p-buy","p-sell"].forEach(function(id){ document.getElementById(id).value = ""; });
+  saveDb();
+}
+
+function addRep() {
+  var c = document.getElementById("r-cust").value.trim(), p = document.getElementById("r-ph").value.trim();
+  if (!c || !p) return alert("⚠️ किसान का नाम और फसल/सामान लिखें!");
+  db.rep.push({ c: c, m: document.getElementById("r-mob").value.trim(), p: p, i: document.getElementById("r-iss").value.trim(), cost: Number(document.getElementById("r-cost").value || 0) });
+  ["r-cust","r-mob","r-ph","r-iss","r-cost"].forEach(function(id){ document.getElementById(id).value = ""; });
+  saveDb();
+}
+
+function toggleTxMode() {
+  var m = document.getElementById("x-mode").value;
+  document.getElementById("x-cat").style.display = (m === "acc_sale") ? "block" : "none";
+  document.getElementById("x-acc-item").style.display = (m === "acc_sale") ? "block" : "none";
+  document.getElementById("x-qty").style.display = (m === "acc_sale") ? "block" : "none";
+  document.getElementById("x-rep-item").style.display = (m === "rep_delivery") ? "block" : "none";
+  document.getElementById("x-sh-item").style.display = (m === "sh_sale") ? "block" : "none";
+  document.getElementById("x-note").style.display = (m === "other_inc" || m === "expense") ? "block" : "none";
+
+  if (m === "acc_sale") fillAccDropdown();
+  if (m === "rep_delivery") {
+    document.getElementById("x-rep-item").innerHTML = '<option value="">-- किसान ऑर्डर चुनें (' + db.rep.length + ') --</option>' +
+      db.rep.map(function(r, i) { return '<option value="' + i + '">📋 ' + r.c + ' | ' + r.p + ' (' + r.i + ') — ₹' + r.cost + '</option>'; }).join("");
+  }
+  if (m === "sh_sale") {
+    document.getElementById("x-sh-item").innerHTML = '<option value="">-- गोदाम लॉट चुनें (' + db.ph.length + ') --</option>' +
+      db.ph.map(function(p, i) { return '<option value="' + i + '">🚜 ' + p.m + ' (बैच: ' + p.i + ') — ₹' + p.s + '</option>'; }).join("");
+  }
+}
+
+function fillAccDropdown() {
+  var cat = document.getElementById("x-cat").value;
+  document.getElementById("x-acc-item").innerHTML = '<option value="">-- खाद / बीज / दवाई चुनें --</option>' +
+    db.acc.map(function(x, i) {
+      if (cat !== "All" && (x.c || "Other") !== cat) return "";
+      return '<option value="' + i + '" data-p="' + x.s + '">' + x.n + ' (स्टॉक: ' + x.q + ' | ₹' + x.s + ')</option>';
+    }).join("");
+}
+
+function autoFillPrice() {
+  var sel = document.getElementById("x-acc-item");
+  var opt = sel.options[sel.selectedIndex];
+  var p = opt ? Number(opt.getAttribute("data-p") || 0) : 0;
+  var q = Math.max(1, Number(document.getElementById("x-qty").value || 1));
+  if (p > 0) document.getElementById("x-amt").value = p * q;
+}
+
+function onSelectRepJob() {
+  var idx = document.getElementById("x-rep-item").value;
+  if (idx === "") return;
+  var r = db.rep[Number(idx)];
+  document.getElementById("x-amt").value = r.cost || "";
+  document.getElementById("x-cname").value = r.c || "";
+  document.getElementById("x-cphone").value = r.m || "";
+}
+
+function onSelectShPhone() {
+  var idx = document.getElementById("x-sh-item").value;
+  if (idx === "") return;
+  var p = db.ph[Number(idx)];
+  document.getElementById("x-amt").value = p.s || "";
+}
+function saveCleanTransaction() {
+  if (!checkLicenseStatus()) return;
+  var m = document.getElementById("x-mode").value;
+  var amt = Number(document.getElementById("x-amt").value || 0);
+  var due = Number(document.getElementById("x-due").value || 0);
+  var cname = document.getElementById("x-cname").value.trim() || "किसान";
+  var cphone = document.getElementById("x-cphone").value.trim();
+  var dt = document.getElementById("x-date").value || todayStr;
+  if (amt <= 0) return alert("⚠️ कृपया रकम ₹ डालें!");
+
+  var note = "", qty = 1, billMode = "SALE";
+  if (m === "acc_sale") {
+    var idx = document.getElementById("x-acc-item").value;
+    if (idx === "") return alert("⚠️ उत्पाद चुनें!");
+    qty = Math.max(1, Number(document.getElementById("x-qty").value || 1));
+    var it = db.acc[Number(idx)];
+    if (it.q < qty) return alert("⚠️ स्टॉक में केवल " + it.q + " पीस/बोरी ही हैं!");
+    it.q -= qty;
+    note = "[" + it.c + "] " + it.n;
+  } else if (m === "rep_delivery") {
+    var rIdx = document.getElementById("x-rep-item").value;
+    if (rIdx === "") return alert("⚠️ किसान ऑर्डर चुनें!");
+    var job = db.rep[Number(rIdx)];
+    note = "📋 ऑर्डर डिलीवरी: " + job.p + " (" + job.i + ")";
+    db.rep.splice(Number(rIdx), 1);
+    billMode = "ORDER";
+  } else if (m === "sh_sale") {
+    var pIdx = document.getElementById("x-sh-item").value;
+    if (pIdx === "") return alert("⚠️ गोदाम लॉट चुनें!");
+    var ph = db.ph[Number(pIdx)];
+    note = "🚜 " + ph.m + " (बैच: " + ph.i + ")";
+    db.ph.splice(Number(pIdx), 1);
+  } else {
+    note = document.getElementById("x-note").value.trim();
+    if (!note) return alert("⚠️ विवरण लिखें!");
+  }
+
+  db.tx.push({ t: (m === "expense") ? "expense" : "income", cname: cname, cphone: cphone || "-", note: note, qty: qty, amt: amt, d: dt });
+  if (due > 0 && m !== "expense") {
+    db.udh.unshift({ date: new Date().toLocaleDateString("en-IN"), name: cname, phone: cphone, item: note, due: due });
+  }
+  saveDb();
+  toggleTxMode();
+
+  if (cphone && cphone.length >= 10 && m !== "expense") {
+    sendWhatsAppDigitalBill(billMode, cname, cphone, note + " (मात्रा: " + qty + ")", amt, due);
+  }
+  ["x-amt","x-due","x-cname","x-cphone","x-note"].forEach(function(id){ document.getElementById(id).value = ""; });
+  document.getElementById("x-qty").value = "1";
+}
+
+// 6. रंगीन Canvas इमेज पर्ची + सीधा WhatsApp Desktop App खोलना
+function sendWhatsAppDigitalBill(mode, cname, cphone, item, amt, due) {
+  var ph = String(cphone || "").replace(/\D/g, "").slice(-10);
+  if (ph.length < 10) return;
+
+  var totalNum = Number(amt || 0);
+  var dueNum = Number(due || 0);
+  var paidNum = Math.max(0, totalNum - dueNum);
+
+  var canvas = document.createElement("canvas");
+  canvas.width = 800;
+  canvas.height = 920;
+  var ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 800, 920);
+
+  var grad = ctx.createLinearGradient(0, 0, 800, 175);
+  grad.addColorStop(0, "#022c22");
+  grad.addColorStop(0.5, "#065f46");
+  grad.addColorStop(1, "#78350f");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 800, 175);
+
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(10, 10, 780, 900);
+
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 36px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(shopCfg.shop.toUpperCase(), 400, 62);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("👤 प्रोपराइटर: " + shopCfg.owner + "  |  📞 " + (shopCfg.phone || ""), 400, 105);
+  ctx.font = "17px sans-serif";
+  ctx.fillStyle = "#d1fae5";
+  ctx.fillText("📍 " + shopCfg.addr, 400, 142);
+
+  ctx.fillStyle = (mode === "ORDER") ? "#4f46e5" : "#15803d";
+  ctx.fillRect(210, 195, 380, 46);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText(mode === "ORDER" ? "📋 किसान ऑर्डर डिलीवरी रसीद" : "🌾 कृषि सेवा केंद्र डिजिटल पर्ची", 400, 225);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "bold 21px sans-serif";
+  ctx.fillText("📅 तारीख: " + new Date().toLocaleDateString("en-IN"), 45, 290);
+  ctx.fillText("👨‍🌾 किसान: " + cname, 45, 335);
+  ctx.fillText("📞 मोबाइल: +91 " + ph, 45, 380);
+
+  ctx.fillStyle = "#f0fdf4";
+  ctx.fillRect(35, 415, 730, 180);
+  ctx.strokeStyle = "#16a34a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(35, 415, 730, 180);
+
+  ctx.fillStyle = "#064e3b";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText("🌾 खाद / बीज / दवाई विवरण:", 55, 460);
+  ctx.fillStyle = "#1d4ed8";
+  ctx.font = "bold 23px sans-serif";
+  ctx.fillText(String(item).slice(0, 48), 55, 505);
+  if (String(item).length > 48) ctx.fillText(String(item).slice(48, 96), 55, 545);
+
+  ctx.fillStyle = dueNum > 0 ? "#fef2f2" : "#ecfdf5";
+  ctx.fillRect(35, 625, 730, 130);
+  ctx.strokeStyle = dueNum > 0 ? "#ef4444" : "#10b981";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(35, 625, 730, 130);
+
+  ctx.textAlign = "center";
+  if (dueNum > 0) {
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText("कुल बिल: ₹" + totalNum + "/-   |   ✅ जमा: ₹" + paidNum + "/-", 400, 675);
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "bold 28px sans-serif";
+    ctx.fillText("⚠️ किसान उधार बाकी: ₹" + dueNum + "/-", 400, 725);
+  } else {
+    ctx.fillStyle = "#047857";
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillText("💰 कुल राशि: ₹" + totalNum + "/- (पूरा जमा ✅)", 400, 702);
+  }
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#475569";
+  ctx.font = "17px sans-serif";
+  ctx.fillText("✅ खाद, बीज व दवाई का उपयोग कृषि सलाह अनुसार करें।", 45, 810);
+  ctx.fillStyle = "#15803d";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("🙏 सेवा का अवसर देने के लिए धन्यवाद!", 45, 850);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#1e3a8a";
+  ctx.font = "italic bold 22px sans-serif";
+  ctx.fillText(shopCfg.owner, 745, 815);
+  ctx.font = "bold 16px sans-serif";
+  ctx.fillText("अधिकृत हस्ताक्षर", 745, 845);
+
+  var link = document.createElement("a");
+  link.download = "Krishi_Bill_" + cname.replace(/\s+/g, "_") + ".png";
+  link.href = canvas.toDataURL("image/png");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  var dueLine = dueNum > 0 ? ("\n✅ जमा: *₹" + paidNum + "* | ⚠️ उधार बाकी: *₹" + dueNum + "*") : "\n✅ पूरा जमा";
+  var waText = "राम-राम *" + cname + "* जी,\n*" + shopCfg.shop + "* से आपकी डिजिटल कृषि पर्ची (*" + item + "* - ₹" + totalNum + ")" + dueLine + "\nनीचे इमेज पर्ची भेजी जा रही है 🙏";
+  window.location.href = "whatsapp://send?phone=91" + ph + "&text=" + encodeURIComponent(waText);
+}
+// 7. Kisan Udhaar, Company/Dealer Khata, Demand List, Cash & Render
+function addManualUdhaar() {
+  var n = document.getElementById("u-name").value.trim(), a = Number(document.getElementById("u-amt").value || 0);
+  if (!n || a <= 0) return alert("⚠️ किसान का नाम और उधार राशि लिखें!");
+  db.udh.unshift({ date: new Date().toLocaleDateString("en-IN"), name: n, phone: document.getElementById("u-phone").value.trim(), item: document.getElementById("u-item").value.trim() || "किसान उधार खाता", due: a });
+  ["u-name","u-phone","u-item","u-amt"].forEach(function(id){ document.getElementById(id).value = ""; });
+  saveDb();
+}
+function settleUdhaar(i) {
+  var u = db.udh[i];
+  if (confirm("क्या किसान " + u.name + " से ₹" + u.due + " नकद जमा हो गए?")) { db.udh.splice(i, 1); saveDb(); }
+}
+
+function addSupplierBill() {
+  var n = document.getElementById("s-name").value.trim(), tot = Number(document.getElementById("s-tot").value || 0), paid = Number(document.getElementById("s-paid").value || 0);
+  if (!n || tot <= 0) return alert("⚠️ कंपनी/डीलर का नाम और कुल बिल लिखें!");
+  db.sup.unshift({ date: new Date().toLocaleDateString("en-IN"), name: n, phone: document.getElementById("s-phone").value.trim(), item: document.getElementById("s-item").value.trim() || "खाद-बीज माल खरीद", tot: tot, paid: paid, due: Math.max(0, tot - paid) });
+  if (paid > 0) db.tx.push({ t: "expense", cname: n, cphone: "-", note: "🚚 डीलर पेमेंट: " + n, qty: 1, amt: paid, d: todayStr });
+  ["s-name","s-phone","s-item","s-tot","s-paid"].forEach(function(id){ document.getElementById(id).value = ""; });
+  saveDb();
+}
+function paySupplier(i) {
+  var s = db.sup[i], p = Number(prompt("'" + s.name + "' का बकाया ₹" + s.due + "\nअभी कितना नकद दे रहे हैं?", s.due) || 0);
+  if (p <= 0) return;
+  s.paid += p; s.due = Math.max(0, s.due - p);
+  db.tx.push({ t: "expense", cname: s.name, cphone: s.phone || "-", note: "🚚 डीलर पेमेंट: " + s.name, qty: 1, amt: p, d: todayStr });
+  saveDb();
+}
+
+function setOpeningCash() {
+  var cur = Number(localStorage.getItem("agro_open_cash") || 0);
+  var v = prompt("👛 गल्ले में शुरुआती नकद ₹ लिखें:", cur);
+  if (v !== null && !isNaN(Number(v))) { localStorage.setItem("agro_open_cash", Number(v)); drawAll(); }
+}
+
+function setTxFilter(f, btn) {
+  txTypeFilter = f;
+  btn.parentNode.querySelectorAll("button").forEach(function(b){ b.classList.remove("active"); });
+  btn.classList.add("active");
+  drawAll();
+}
+
+function drawAll() {
+  var tInc = db.tx.filter(function(x){ return x.t === "income" && x.d === todayStr; }).reduce(function(s,x){ return s + x.amt; }, 0);
+  var mInc = db.tx.filter(function(x){ return x.t === "income" && String(x.d).startsWith(monthPrefix); }).reduce(function(s,x){ return s + x.amt; }, 0);
+  var totInc = db.tx.filter(function(x){ return x.t === "income"; }).reduce(function(s,x){ return s + x.amt; }, 0);
+  var totExp = db.tx.filter(function(x){ return x.t === "expense"; }).reduce(function(s,x){ return s + x.amt; }, 0);
+  var udhTot = db.udh.reduce(function(s,x){ return s + x.due; }, 0);
+  var openCash = Number(localStorage.getItem("agro_open_cash") || 0);
+  var netCash = openCash + totInc - udhTot - totExp;
+  var stkVal = db.acc.reduce(function(s,x){ return s + (x.b * x.q); }, 0);
+
+  document.getElementById("k-today").innerText = "₹" + tInc;
+  document.getElementById("k-month").innerText = "₹" + mInc;
+  document.getElementById("k-in").innerText = "₹" + totInc;
+  document.getElementById("k-ex").innerText = "₹" + totExp;
+  document.getElementById("k-udh").innerText = "₹" + udhTot;
+  document.getElementById("k-cash").innerText = "₹" + netCash;
+  document.getElementById("k-av").innerText = "₹" + stkVal;
+  document.getElementById("k-pr").innerText = db.ph.length + " / " + db.rep.length;
+  document.getElementById("udh-total-badge").innerText = udhTot;
+  document.getElementById("sup-total-badge").innerText = db.sup.reduce(function(s,x){ return s + x.due; }, 0);
+  document.getElementById("btn-demand-count").innerText = "📝 कंपनी से मंगवाना है (" + db.dem.length + ")";
+
+  var tRows = db.tx.filter(function(x){ return x.d === todayStr; });
+  document.getElementById("today-sales-table").innerHTML = tRows.length ? tRows.map(function(x){
+    return '<tr><td style="color:' + (x.t==="income"?"#4ade80":"#f87171") + ';font-weight:bold;">' + (x.t==="income"?"आमदनी":"खर्च") + '</td><td>' + (x.cname||"-") + '</td><td>' + x.note + '</td><td>' + x.qty + '</td><td>₹' + x.amt + '</td></tr>';
+  }).join("") : '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">आज अभी तक कोई एंट्री नहीं हुई है</td></tr>';
+
+  var allCats = ["All", "Fertilizer", "Insecticide", "Herbicide", "Fungicide", "Seeds", "Tonic", "Tools", "Other"].concat(customCats);
+  document.getElementById("cat-filter-bar").innerHTML = allCats.map(function(c){
+    var cnt = (c === "All") ? db.acc.length : db.acc.filter(function(x){ return (x.c||"Other") === c; }).length;
+    return '<button class="cbtn ' + (curCatFilter===c?"active":"") + '" onclick="curCatFilter=\'' + c + '\';drawAll();">' + (c==="All"?"सभी":c) + ' (' + cnt + ')</button>';
+  }).join("");
+
+  document.getElementById("t-acc").innerHTML = db.acc.map(function(x, i){
+    if (curCatFilter !== "All" && (x.c||"Other") !== curCatFilter) return "";
+    return '<tr><td>' + (x.c||"Other") + '</td><td><b>' + x.n + '</b></td><td>₹' + x.b + '</td><td style="color:#4ade80;">₹' + x.s + '</td><td style="color:' + (x.q<=2?"#f87171":"#fff") + ';font-weight:bold;">' + x.q + '</td><td><button class="ebtn" onclick="startEditAcc(' + i + ')">✏️</button><button class="dbtn" onclick="if(confirm(\'हटाएं?\')){db.acc.splice(' + i + ',1);saveDb();}">X</button></td></tr>';
+  }).join("");
+
+  document.getElementById("t-ph").innerHTML = db.ph.map(function(x, i){
+    return '<tr><td><b>' + x.m + '</b></td><td>' + x.i + '</td><td>' + x.f + ' (' + x.sp + ')</td><td style="color:#fde047;">' + (x.aa||"-") + '</td><td>₹' + x.b + '</td><td>₹' + x.s + '</td><td><button class="dbtn" onclick="db.ph.splice(' + i + ',1);saveDb();">X</button></td></tr>';
+  }).join("");
+
+  document.getElementById("t-rep").innerHTML = db.rep.map(function(x, i){
+    return '<tr><td><b>' + x.c + '</b></td><td>' + x.m + '</td><td>' + x.p + '</td><td>' + x.i + '</td><td>₹' + x.cost + '</td><td><button class="dbtn" onclick="db.rep.splice(' + i + ',1);saveDb();">X</button></td></tr>';
+  }).join("");
+
+  var q = (document.getElementById("tx-search").value || "").toLowerCase().trim();
+  document.getElementById("t-tx").innerHTML = db.tx.slice().reverse().map(function(x, rIdx){
+    var realIdx = db.tx.length - 1 - rIdx;
+    if (txTypeFilter !== "ALL" && x.t !== txTypeFilter) return "";
+    if (q && !(x.d + " " + x.cname + " " + x.cphone + " " + x.note).toLowerCase().includes(q)) return "";
+    return '<tr><td>' + x.d + '</td><td style="color:' + (x.t==="income"?"#4ade80":"#f87171") + '">' + (x.t==="income"?"आमदनी":"खर्च") + '</td><td>' + (x.cname||"-") + '</td><td>' + (x.cphone||"-") + '</td><td>' + x.note + '</td><td>' + x.qty + '</td><td>₹' + x.amt + '</td><td><button class="dbtn" onclick="db.tx.splice(' + realIdx + ',1);saveDb();">X</button></td></tr>';
+  }).join("");
+
+  document.getElementById("t-udh").innerHTML = db.udh.map(function(u, i){
+    return '<tr><td>' + u.date + '</td><td><b>' + u.name + '</b> (' + (u.phone||"-") + ')</td><td>' + u.item + '</td><td style="color:#f87171;font-weight:bold;">₹' + u.due + '</td><td><button class="abtn" onclick="settleUdhaar(' + i + ')">✅ जमा</button></td></tr>';
+  }).join("");
+
+  document.getElementById("t-sup").innerHTML = db.sup.map(function(s, i){
+    return '<tr><td>' + s.date + '</td><td><b>' + s.name + '</b></td><td>' + s.item + '</td><td>₹' + s.tot + ' / ₹' + s.paid + '</td><td style="color:' + (s.due>0?"#f87171":"#4ade80") + ';font-weight:bold;">₹' + s.due + '</td><td>' + (s.due>0?'<button class="abtn" onclick="paySupplier(' + i + ')">💸 पेमेंट</button> ':'') + '<button class="dbtn" onclick="db.sup.splice(' + i + ',1);saveDb();">X</button></td></tr>';
+  }).join("");
+}
+
+// 8. Global Search, Demand List, Closing Report, Cloud Sync & PIN
+function runGlobalSearch() {
+  var q = document.getElementById("global-search-inp").value.toLowerCase().trim();
+  var box = document.getElementById("global-search-res");
+  if (q.length < 2) { box.style.display = "none"; return; }
+  var res = [];
+  db.tx.forEach(function(x){ if ((x.cname+" "+x.cphone+" "+x.note).toLowerCase().includes(q)) res.push("🌾 बिक्री (" + x.d + "): " + x.cname + " (" + x.cphone + ") — " + x.note + " | ₹" + x.amt); });
+  db.udh.forEach(function(u){ if ((u.name+" "+u.phone+" "+u.item).toLowerCase().includes(q)) res.push("📕 किसान उधारी: " + u.name + " (" + u.phone + ") — बाकी ₹" + u.due); });
+  db.ph.forEach(function(p){ if ((p.m+" "+p.i+" "+p.f+" "+p.aa).toLowerCase().includes(q)) res.push("🚜 गोदाम लॉट: " + p.m + " (बैच: " + p.i + ") — चालान: " + p.aa); });
+  box.style.display = "block";
+  box.innerHTML = res.length ? res.map(function(line){ return '<div style="padding:6px 10px; background:#132a23; border-left:3px solid #34d399; margin-bottom:4px; border-radius:4px; font-size:13px;">' + line + '</div>'; }).join("") : '<div style="color:#f87171;font-size:13px;">कोई रिकॉर्ड नहीं मिला</div>';
+}
+
+function openDemandModal() { document.getElementById("demand-modal").style.display = "flex"; renderDemandList(); }
+function addDemandItem() {
+  var it = document.getElementById("dem-item").value.trim(), q = Number(document.getElementById("dem-qty").value || 1);
+  if (!it) return;
+  db.dem.push({ item: it, qty: q }); document.getElementById("dem-item").value = ""; saveDb(); renderDemandList();
+}
+function renderDemandList() {
+  document.getElementById("dem-list").innerHTML = db.dem.map(function(d, i){    return '<div style="display:flex;justify-content:space-between;padding:6px;background:#132a23;margin-bottom:4px;border-radius:4px;"><span>' + (i+1) + '. ' + d.item + ' (x' + d.qty + ')</span><button class="abtn" onclick="db.dem.splice(' + i + ',1);saveDb();renderDemandList();">✅</button></div>';
+  }).join("") || "लिस्ट खाली है";
+}
+function sendDemandWa() {
+  if (!db.dem.length) return alert("लिस्ट खाली है!");
+  var msg = "📝 *" + shopCfg.shop + " — कंपनी ऑर्डर लिस्ट*\n" + db.dem.map(function(d,i){ return (i+1)+". "+d.item+" (x"+d.qty+")"; }).join("\n");
+  var ph = (shopCfg.phone||"").replace(/\D/g,"").slice(-10);
+  window.location.href = ph.length === 10 ? ("whatsapp://send?phone=91" + ph + "&text=" + encodeURIComponent(msg)) : ("whatsapp://send?text=" + encodeURIComponent(msg));
+}
+
+function sendDailyClosingReport() {
+  var msg = "📊 *" + shopCfg.shop + " — डेली गल्ला रिपोर्ट (" + todayStr + ")*\n" +
+            "💰 आज की बिक्री: " + document.getElementById("k-today").innerText + "\n" +
+            "💸 कुल खर्च: " + document.getElementById("k-ex").innerText + "\n" +
+            "📕 किसान उधारी बाकी: " + document.getElementById("k-udh").innerText + "\n" +
+            "👛 गल्ले में नकद: *" + document.getElementById("k-cash").innerText + "*";
+  var ph = (shopCfg.phone||"").replace(/\D/g,"").slice(-10);
+  window.location.href = ph.length === 10 ? ("whatsapp://send?phone=91" + ph + "&text=" + encodeURIComponent(msg)) : ("whatsapp://send?text=" + encodeURIComponent(msg));
+}
+
+function downloadJsonBackup() {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ db: db, customCats: customCats, shopCfg: shopCfg })], { type: "application/json" }));
+  a.download = shopCfg.shop.replace(/\s+/g, "_") + "_Krishi_Backup.json"; a.click();
+}
+function restoreJsonBackup(e) {
+  var f = e.target.files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function(ev) {
+    var p = JSON.parse(ev.target.result);
+    if (p.db) { db = p.db; saveDb(); }
+    if (p.customCats) { customCats = p.customCats; localStorage.setItem("agro_custom_cats", JSON.stringify(customCats)); renderCatDropdowns(); }
+    alert("✅ बैकअप लोड हो गया!");
+  };
+  r.readAsText(f);
+}
+
+function syncToCustomerGoogleSheet() {
+  if (!shopCfg.sheetUrl) return alert("⚠️ पहले ⚙️ कृषि केंद्र सेटिंग्स में अपनी Google Sheet Web App URL डालें!");
+  fetch(shopCfg.sheetUrl, { method: "POST", mode: "no-cors", body: JSON.stringify({ summary: shopCfg.shop, fullBackup: JSON.stringify(db) }) })
+    .then(function(){ alert("✅ आपकी Google Sheet पर बैकअप सेव हो गया!"); })
+    .catch(function(){ alert("❌ इंटरनेट या URL जांचें!"); });
+}
+function restoreFromCustomerGoogleSheet() {
+  if (!shopCfg.sheetUrl) return alert("⚠️ पहले ⚙️ कृषि केंद्र सेटिंग्स में अपनी Google Sheet URL डालें!");
+  fetch(shopCfg.sheetUrl).then(function(r){ return r.json(); }).then(function(res){
+    if (res && res.fullBackup) { db = JSON.parse(res.fullBackup); saveDb(); alert("✅ डेटा वापस आ गया!"); }
+  }).catch(function(){ alert("❌ डेटा लाने में त्रुटि!"); });
+}
+
+function setupOrChangePin() {
+  var p = prompt("🔑 नया 4-अंकों का PIN सेट करें (हटाने के लिए खाली छोड़ें):");
+  if (p === null) return;
+  if (p.trim() === "") { localStorage.removeItem("agro_app_pin"); alert("PIN हटा दिया गया है।"); }
+  else { localStorage.setItem("agro_app_pin", p.trim()); alert("✅ नया PIN सेव हो गया!"); }
+}
+function lockAppScreen() {
+  if (!localStorage.getItem("agro_app_pin")) return alert("⚠️ पहले PIN सेट करें!");
+  document.getElementById("pin-lock-modal").style.display = "flex";
+}
+function verifyPinUnlock() {
+  if (document.getElementById("pin-unlock-inp").value === localStorage.getItem("agro_app_pin")) {
+    document.getElementById("pin-lock-modal").style.display = "none";
+    document.getElementById("pin-unlock-inp").value = "";
+  } else alert("❌ गलत PIN!");
+}
+
+// Init App & Clock Guard
+applyShopConfig();
+renderCatDropdowns();
+toggleTxMode();
+drawAll();
+checkLicenseStatus();
+setInterval(checkLicenseStatus, 5000);
+if (localStorage.getItem("agro_app_pin")) lockAppScreen();
+</script>
+</body>
+</html>
