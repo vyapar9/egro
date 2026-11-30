@@ -1424,5 +1424,340 @@ if (localStorage.getItem("agro_app_pin")) lockAppScreen();
   setInterval(autoPullFromCloudForViewer, 5 * 60 * 1000);
 })();
 </script>
+ <script>
+// 🛒 MULTI-ITEM BILLING CART (एक ही बिल में कई आइटम जोड़ें + एक साथ स्टॉक घटाएं + रंगीन मल्टी-आइटम पर्ची)
+(function() {
+  var billCart = [];
+
+  function initMultiItemCart() {
+    var txPanel = document.getElementById("p-tx");
+    var saveBtn = document.getElementById("tx-save-btn");
+    if (!txPanel || !saveBtn || document.getElementById("cart-add-btn")) return;
+
+    // 1) '➕ बिल लिस्ट में जोड़ें' बटन बनाना
+    var addCartBtn = document.createElement("button");
+    addCartBtn.type = "button";
+    addCartBtn.id = "cart-add-btn";
+    addCartBtn.className = "abtn";
+    addCartBtn.style.cssText = "background:linear-gradient(135deg,#0284c7,#1d4ed8); margin-right:8px; margin-bottom:8px;";
+    addCartBtn.innerText = "➕ बिल लिस्ट में जोड़ें (Multi-Item)";
+    saveBtn.parentNode.insertBefore(addCartBtn, saveBtn);
+
+    // 2) बिल कार्ट लिस्ट दिखाने का बॉक्स बनाना
+    var cartBox = document.createElement("div");
+    cartBox.id = "multi-cart-box";
+    cartBox.style.cssText = "display:none; background:#0f172a; border:2px solid #38bdf8; border-radius:10px; padding:12px; margin:12px 0;";
+    cartBox.innerHTML =
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+        '<h3 style="margin:0; font-size:15px; color:#38bdf8;">🛒 वर्तमान बिल के आइटम (Cart)</h3>' +
+        '<button type="button" id="clear-cart-btn" class="dbtn" style="padding:4px 9px; font-size:12px;">सब हटाएं</button>' +
+      '</div>' +
+      '<div id="multi-cart-items"></div>' +
+      '<div id="multi-cart-total" style="text-align:right; font-size:17px; font-weight:900; color:#4ade80; margin-top:8px; border-top:1px dashed #334155; padding-top:6px;"></div>';
+
+    saveBtn.parentNode.insertBefore(cartBox, saveBtn.nextSibling);
+
+    document.getElementById("clear-cart-btn").onclick = function() {
+      billCart = [];
+      renderBillCart();
+    };
+
+    // '➕ बिल लिस्ट में जोड़ें' क्लिक होने पर वर्तमान आइटम को कार्ट में डालना
+    addCartBtn.onclick = function() {
+      var m = document.getElementById("x-mode").value;
+      var amt = Number(document.getElementById("x-amt").value || 0);
+      if (amt <= 0) return alert("⚠️ कृपया पहले आइटम चुनें या रकम ₹ डालें!");
+
+      if (m === "acc_sale") {
+        var idx = document.getElementById("x-acc-item").value;
+        if (idx === "") return alert("⚠️ कृपया स्टॉक से आइटम चुनें!");
+        var qty = Math.max(1, Number(document.getElementById("x-qty").value || 1));
+        var it = db.acc[Number(idx)];
+        var alreadyInCart = billCart.filter(function(c) { return c.type === "acc" && c.idx === Number(idx); })
+                                    .reduce(function(s, c) { return s + c.qty; }, 0);
+        if ((it.q - alreadyInCart) < qty) {
+          return alert("⚠️ स्टॉक में केवल " + (it.q - alreadyInCart) + " पीस ही बचे हैं!");
+        }
+        billCart.push({
+          type: "acc",
+          idx: Number(idx),
+          name: "[" + (it.c || "Item") + "] " + it.n,
+          qty: qty,
+          amt: amt
+        });
+        document.getElementById("x-acc-item").value = "";
+        document.getElementById("x-qty").value = "1";
+        document.getElementById("x-amt").value = "";
+      } else if (m === "rep_delivery") {
+        var rIdx = document.getElementById("x-rep-item").value;
+        if (rIdx === "") return alert("⚠️ कृपया ऑर्डर/जॉब चुनें!");
+        var job = db.rep[Number(rIdx)];
+        billCart.push({
+          type: "rep",
+          idx: Number(rIdx),
+          name: "📋 " + job.p + " (" + job.i + ")",
+          qty: 1,
+          amt: amt
+        });
+        document.getElementById("x-rep-item").value = "";
+        document.getElementById("x-amt").value = "";
+      } else if (m === "sh_sale") {
+        var pIdx = document.getElementById("x-sh-item").value;
+        if (pIdx === "") return alert("⚠️ कृपया लॉट/फोन चुनें!");
+        var ph = db.ph[Number(pIdx)];
+        billCart.push({
+          type: "ph",
+          idx: Number(pIdx),
+          name: "📦 " + ph.m + " (" + ph.i + ")",
+          qty: 1,
+          amt: amt
+        });
+        document.getElementById("x-sh-item").value = "";
+        document.getElementById("x-amt").value = "";
+      } else {
+        var note = document.getElementById("x-note").value.trim();
+        if (!note) return alert("⚠️ कृपया विवरण लिखें!");
+        billCart.push({
+          type: "other",
+          idx: -1,
+          name: note,
+          qty: 1,
+          amt: amt
+        });
+        document.getElementById("x-note").value = "";
+        document.getElementById("x-amt").value = "";
+      }
+
+      renderBillCart();
+    };
+  }
+
+  function renderBillCart() {
+    var box = document.getElementById("multi-cart-box");
+    var listEl = document.getElementById("multi-cart-items");
+    var totEl = document.getElementById("multi-cart-total");
+    var saveBtn = document.getElementById("tx-save-btn");
+    if (!box) return;
+
+    if (billCart.length === 0) {
+      box.style.display = "none";
+      if (saveBtn) saveBtn.innerText = "✔️ एंट्री सेव करें व रंगीन पर्ची भेजें";
+      return;
+    }
+
+    box.style.display = "block";
+    var grandTotal = 0;
+    listEl.innerHTML = billCart.map(function(c, i) {
+      grandTotal += c.amt;
+      return '<div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:6px 10px; border-radius:6px; margin-bottom:5px; font-size:13px;">' +
+        '<span><b>' + (i + 1) + '.</b> ' + c.name + ' <span style="color:#fde047;">(x' + c.qty + ')</span></span>' +
+        '<span><b style="color:#4ade80; margin-right:8px;">₹' + c.amt + '</b>' +
+        '<button type="button" class="dbtn" style="padding:2px 7px; font-size:11px;" onclick="window._removeCartItem(' + i + ')">X</button></span>' +
+      '</div>';
+    }).join("");
+
+    totEl.innerText = "कुल आइटम: " + billCart.length + "  |  ग्रैंड टोटल: ₹" + grandTotal;
+    if (saveBtn) saveBtn.innerText = "✔️ सभी " + billCart.length + " आइटम सेव करें (₹" + grandTotal + ") व पर्ची भेजें";
+  }
+
+  window._removeCartItem = function(i) {
+    billCart.splice(i, 1);
+    renderBillCart();
+  };
+
+  // 3) सेव बटन दबाने पर: यदि कार्ट में आइटम हैं तो सभी को एक साथ सेव करना, वरना सामान्य सिंगल एंट्री
+  var origSaveTx = window.saveCleanTransaction;
+  window.saveCleanTransaction = function() {
+    if (billCart.length === 0) {
+      return origSaveTx.apply(this, arguments);
+    }
+
+    if (typeof checkLicenseStatus === "function" && !checkLicenseStatus()) return;
+
+    // यदि बॉक्स में भी कोई आइटम चुना हुआ है तो उसे भी कार्ट में जोड़ लें
+    var curAmt = Number(document.getElementById("x-amt").value || 0);
+    if (curAmt > 0) {
+      document.getElementById("cart-add-btn").click();
+    }
+
+    var due = Number(document.getElementById("x-due").value || 0);
+    var cname = document.getElementById("x-cname").value.trim() || "ग्राहक";
+    var cphone = document.getElementById("x-cphone").value.trim();
+    var dt = document.getElementById("x-date").value || todayStr;
+
+    var grandTotal = 0;
+    var totalQty = 0;
+    var summaryLines = [];
+    var repToRemove = [];
+    var phToRemove = [];
+
+    billCart.forEach(function(c) {
+      grandTotal += c.amt;
+      totalQty += c.qty;
+      summaryLines.push(c.name + " (x" + c.qty + ") = ₹" + c.amt);
+
+      if (c.type === "acc" && db.acc[c.idx]) {
+        db.acc[c.idx].q = Math.max(0, Number(db.acc[c.idx].q) - c.qty);
+      } else if (c.type === "rep") {
+        repToRemove.push(c.idx);
+      } else if (c.type === "ph") {
+        phToRemove.push(c.idx);
+      }
+    });
+
+    // रिपेयरिंग/ऑर्डर और लॉट को पीछे से हटाना ताकि इंडेक्स न बिगड़े
+    repToRemove.sort(function(a, b) { return b - a; }).forEach(function(idx) { db.rep.splice(idx, 1); });
+    phToRemove.sort(function(a, b) { return b - a; }).forEach(function(idx) { db.ph.splice(idx, 1); });
+
+    var combinedNote = "🛒 [" + billCart.length + " आइटम]: " + billCart.map(function(c) { return c.name + " x" + c.qty; }).join(", ");
+
+    db.tx.push({
+      t: "income",
+      cname: cname,
+      cphone: cphone || "-",
+      note: combinedNote,
+      qty: totalQty,
+      amt: grandTotal,
+      d: dt
+    });
+
+    if (due > 0) {
+      db.udh.unshift({
+        date: new Date().toLocaleDateString("en-IN"),
+        name: cname,
+        phone: cphone,
+        item: combinedNote,
+        due: due
+      });
+    }
+
+    saveDb();
+    toggleTxMode();
+
+    // मल्टी-आइटम रंगीन Canvas पर्ची बनाना व WhatsApp भेजना
+    if (cphone && cphone.length >= 10) {
+      sendMultiItemCanvasBill(cname, cphone, summaryLines, grandTotal, due);
+    }
+
+    billCart = [];
+    renderBillCart();
+    ["x-amt","x-due","x-cname","x-cphone","x-note"].forEach(function(id){ document.getElementById(id).value = ""; });
+    document.getElementById("x-qty").value = "1";
+  };
+
+  // 4) मल्टी-आइटम के लिए लंबी रंगीन Canvas पर्ची
+  function sendMultiItemCanvasBill(cname, cphone, lines, totalNum, dueNum) {
+    var ph = String(cphone || "").replace(/\D/g, "").slice(-10);
+    if (ph.length < 10) return;
+    var paidNum = Math.max(0, totalNum - dueNum);
+
+    var extraH = Math.max(0, (lines.length - 3) * 38);
+    var canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 920 + extraH;
+    var ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 800, canvas.height);
+
+    var grad = ctx.createLinearGradient(0, 0, 800, 175);
+    grad.addColorStop(0, "#1e1b4b");
+    grad.addColorStop(0.5, "#065f46");
+    grad.addColorStop(1, "#7c2d12");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 800, 175);
+
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 780, canvas.height - 20);
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 36px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(shopCfg.shop.toUpperCase(), 400, 62);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText("👤 प्रोपराइटर: " + shopCfg.owner + "  |  📞 " + (shopCfg.phone || ""), 400, 105);
+    ctx.font = "17px sans-serif";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText("📍 " + shopCfg.addr, 400, 142);
+
+    ctx.fillStyle = "#0284c7";
+    ctx.fillRect(210, 195, 380, 46);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText("🧾 डिजिटल मल्टी-आइटम बिल", 400, 225);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 21px sans-serif";
+    ctx.fillText("📅 तारीख: " + new Date().toLocaleDateString("en-IN"), 45, 285);
+    ctx.fillText("👤 ग्राहक: " + cname + "   |   📞 +91 " + ph, 45, 330);
+
+    var listBoxH = 160 + extraH;
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(35, 365, 730, listBoxH);
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(35, 365, 730, listBoxH);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 21px sans-serif";
+    ctx.fillText("📦 खरीदे गए आइटम की सूची (" + lines.length + "):", 55, 405);
+
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillStyle = "#1d4ed8";
+    lines.forEach(function(ln, idx) {
+      ctx.fillText((idx + 1) + ". " + ln.slice(0, 52), 55, 448 + (idx * 38));
+    });
+
+    var totY = 385 + listBoxH;
+    ctx.fillStyle = dueNum > 0 ? "#fef2f2" : "#ecfdf5";
+    ctx.fillRect(35, totY, 730, 125);
+    ctx.strokeStyle = dueNum > 0 ? "#ef4444" : "#10b981";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(35, totY, 730, 125);
+
+    ctx.textAlign = "center";
+    if (dueNum > 0) {
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 24px sans-serif";
+      ctx.fillText("ग्रैंड टोटल: ₹" + totalNum + "/-   |   ✅ जमा: ₹" + paidNum + "/-", 400, totY + 48);
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillText("⚠️ उधार बाकी: ₹" + dueNum + "/-", 400, totY + 98);
+    } else {
+      ctx.fillStyle = "#047857";
+      ctx.font = "bold 34px sans-serif";
+      ctx.fillText("💰 कुल राशि: ₹" + totalNum + "/- (पूरा जमा ✅)", 400, totY + 75);
+    }
+
+    var footY = totY + 175;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#15803d";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText("🙏 सेवा का अवसर देने के लिए धन्यवाद!", 45, footY);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#1e3a8a";
+    ctx.font = "italic bold 22px sans-serif";
+    ctx.fillText(shopCfg.owner + " (अधिकृत हस्ताक्षर)", 745, footY);
+
+    var link = document.createElement("a");
+    link.download = "Multi_Bill_" + cname.replace(/\s+/g, "_") + ".png";
+    link.href = canvas.toDataURL("image/png");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    var dueLine = dueNum > 0 ? ("\n✅ जमा: *₹" + paidNum + "* | ⚠️ उधार बाकी: *₹" + dueNum + "*") : "\n✅ पूरा जमा";
+    var waText = "नमस्ते *" + cname + "* जी,\n*" + shopCfg.shop + "* से आपका बिल (" + lines.length + " आइटम):\n• " + lines.join("\n• ") + "\n💰 *कुल बिल: ₹" + totalNum + "*" + dueLine + "\nनीचे रंगीन बिल पर्ची भेजी जा रही है 🙏";
+    window.location.href = "whatsapp://send?phone=91" + ph + "&text=" + encodeURIComponent(waText);
+  }
+
+  setInterval(initMultiItemCart, 600);
+})();
+</script>
 </body>
 </html>
