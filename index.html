@@ -1390,5 +1390,39 @@ if (localStorage.getItem("agro_app_pin")) lockAppScreen();
   setInterval(injectMasterBackupUI, 600);
 })();
 </script>
+ <script>
+// 📲 Non-Master डिवाइस (Mobile) पर Google Sheet से अपने आप ताज़ा डेटा लाना
+(function() {
+  var MASTER_KEY = "vyapar_is_master_device_v1";
+
+  function autoPullFromCloudForViewer() {
+    // यदि यह Master डिवाइस है, तो डेटा वापस न खींचें (केवल Non-Master/Mobile के लिए)
+    if (localStorage.getItem(MASTER_KEY) === "YES") return;
+
+    var sheetUrl = (typeof shopCfg !== "undefined" && shopCfg && shopCfg.sheetUrl) ? shopCfg.sheetUrl.trim() : "";
+    if (!sheetUrl) return;
+
+    fetch(sheetUrl)
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (res && res.fullBackup) {
+          var cloudDb = JSON.parse(res.fullBackup);
+          if (cloudDb && typeof cloudDb === "object" && typeof db !== "undefined") {
+            if (JSON.stringify(cloudDb) !== JSON.stringify(db)) {
+              db = cloudDb;
+              if (typeof saveDb === "function") saveDb();
+              else if (typeof drawAll === "function") drawAll();
+            }
+          }
+        }
+      })
+      .catch(function() {});
+  }
+
+  // मोबाइल पर ऐप खुलने के 2 सेकंड बाद और हर 5 मिनट में ताज़ा डेटा लाना
+  setTimeout(autoPullFromCloudForViewer, 2000);
+  setInterval(autoPullFromCloudForViewer, 5 * 60 * 1000);
+})();
+</script>
 </body>
 </html>
