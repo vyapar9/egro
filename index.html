@@ -374,11 +374,11 @@
   </div>
 </div>
 
-<!-- 2-Day Free Trial & Activation Key License Modal (Same Key System) -->
+<!-- 7-Day Free Trial & Activation Key License Modal (Same Key System) -->
 <div id="license-modal" class="modal-bg" style="z-index:999999;">
   <div class="modal-box" style="text-align:center; border-color:#ef4444;">
     <div style="font-size:40px;">🔐</div>
-    <h2 id="lic-modal-title" style="margin:4px 0; color:#fde047;">2 दिन का फ्री ट्रायल समाप्त!</h2>
+    <h2 id="lic-modal-title" style="margin:4px 0; color:#fde047;">7 दिन का फ्री ट्रायल समाप्त!</h2>
     <p id="lic-modal-desc" style="font-size:13px; color:#cbd5e1;">सॉफ्टवेयर को आगे चालू रखने के लिए प्लान चुनें और <b>Ajay Thakur (8770878509)</b> से Activation Key लें:</p>
     <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin:8px 0;">
       <div style="background:#132a23; border:1px solid #38bdf8; border-radius:8px; padding:6px;"><div style="color:#7dd3fc; font-size:12px;">1 महीना</div><div style="color:#4ade80; font-size:17px; font-weight:900;">₹149</div></div>
@@ -535,9 +535,9 @@ function checkLicenseStatus() {
     return true;
   }
 
-  var remMs = (trialStart + 2 * 86400000) - now;
+  var remMs = (trialStart + 7 * 86400000) - now;
   if (remMs > 0) {
-    badge.innerHTML = "⏳ 2-Day Free Trial चालू है (" + Math.ceil(remMs / 3600000) + " घंटे बाकी)";
+    badge.innerHTML = "⏳ 7-Day Free Trial चालू है (" + Math.ceil(remMs / 3600000) + " घंटे बाकी)";
     badge.style.color = "#fde047";
     return true;
   } else {
