@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="hi">
- <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%23064e3b' stroke='%23facc15' stroke-width='28'/%3E%3Ctext x='256' y='235' font-family='Arial,sans-serif' font-weight='900' font-size='190' fill='%23fde047' text-anchor='middle'%3EBA%3C/text%3E%3Crect x='70' y='320' width='372' height='96' rx='16' fill='%23ffffff'/%3E%3Ctext x='256' y='392' font-family='Arial,sans-serif' font-weight='900' font-size='72' fill='%23064e3b' text-anchor='middle'%3EAGRO%3C/text%3E%3C/svg%3E">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1157,5 +1156,68 @@ if (localStorage.getItem("agro_app_pin")) lockAppScreen();
   document.head.appendChild(mLink);
 })();
 </script>
+<script>
+// 🌾 BALAJI AGRO — Windows Desktop & Chrome App 100% Working PNG Icon
+(function() {
+  var c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  var ctx = c.getContext("2d");
+
+  // गहरा हरा बैकग्राउंड
+  ctx.fillStyle = "#064e3b";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // चमकदार सुनहरा बॉर्डर
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 30;
+  ctx.strokeRect(15, 15, 482, 482);
+
+  // बड़ा 'BA' अक्षर
+  ctx.fillStyle = "#fde047";
+  ctx.font = "900 200px Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("BA", 256, 195);
+
+  // नीचे सफेद बॉक्स में 'AGRO'
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(65, 320, 382, 105);
+
+  ctx.fillStyle = "#064e3b";
+  ctx.font = "900 78px Arial, sans-serif";
+  ctx.fillText("AGRO", 256, 376);
+
+  var pngUrl = c.toDataURL("image/png");
+
+  // Favicon और Apple Touch Icon सेट करना
+  document.querySelectorAll("link[rel*='icon']").forEach(function(e) { e.remove(); });
+  var l1 = document.createElement("link");
+  l1.rel = "icon";
+  l1.type = "image/png";
+  l1.sizes = "512x512";
+  l1.href = pngUrl;
+  document.head.appendChild(l1);
+
+  // Manifest में असली PNG देना
+  document.querySelectorAll("link[rel='manifest']").forEach(function(e) { e.remove(); });
+  var mf = {
+    name: "BALAJI AGRO",
+    short_name: "BALAJI AGRO",
+    start_url: window.location.pathname,
+    display: "standalone",
+    background_color: "#064e3b",
+    theme_color: "#064e3b",
+    icons: [
+      { src: pngUrl, sizes: "192x192", type: "image/png" },
+      { src: pngUrl, sizes: "512x512", type: "image/png" }
+    ]
+  };
+  var ml = document.createElement("link");
+  ml.rel = "manifest";
+  ml.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(mf));
+  document.head.appendChild(ml);
+})();
+</script> 
 </body>
 </html>
