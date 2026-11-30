@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="hi">
+ <link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#0f172a">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1086,6 +1089,55 @@ drawAll();
 checkLicenseStatus();
 setInterval(checkLicenseStatus, 5000);
 if (localStorage.getItem("agro_app_pin")) lockAppScreen();
+</script>
+ <script>
+// 📲 1-क्लिक Install App बटन और कस्टम Icon (icon.png) सेटअप
+(function() {
+  // 1) डायनामिक PWA Manifest (icon.png के साथ) जोड़ना
+  var manifestObj = {
+    name: document.title || "Smart Vyapar Pro",
+    short_name: "Vyapar Pro",
+    start_url: location.href,
+    display: "standalone",
+    background_color: "#090d16",
+    theme_color: "#0f172a",
+    icons: [{
+      src: new URL("icon.png", location.href).href,
+      sizes: "512x512",
+      type: "image/png"
+    }]
+  };
+  var mLink = document.createElement("link");
+  mLink.rel = "manifest";
+  mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifestObj)], { type: "application/json" }));
+  document.head.appendChild(mLink);
+
+  // 2) Top Bar में '📲 Install App' बटन बनाना
+  var topBar = document.querySelector(".top-bar div:last-child");
+  var deferredPrompt = null;
+
+  if (topBar && !document.getElementById("pwa-install-btn")) {
+    var btn = document.createElement("button");
+    btn.id = "pwa-install-btn";
+    btn.type = "button";
+    btn.innerText = "📲 Install App";
+    btn.style.cssText = "background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border:1px solid #fde047; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;";
+    btn.onclick = function() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function() { deferredPrompt = null; });
+      } else {
+        alert("📲 ऐप इंस्टॉल करने के लिए:\n\n• कंप्यूटर (Chrome/Edge): ऊपर एड्रेस बार के दाईं ओर बने 'Install' आइकन (🖥️⬇️) पर क्लिक करें।\n• मोबाइल (Chrome): ऊपर 3-डॉट (⋮) मेनू दबाएं और 'Install App' या 'Add to Home screen' चुनें।");
+      }
+    };
+    topBar.insertBefore(btn, topBar.firstChild);
+  }
+
+  window.addEventListener("beforeinstallprompt", function(e) {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+})();
 </script>
 </body>
 </html>
