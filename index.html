@@ -1,8 +1,5 @@
 <!DOCTYPE html>
 <html lang="hi">
- <link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
-<meta name="theme-color" content="#0f172a">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1091,18 +1088,64 @@ setInterval(checkLicenseStatus, 5000);
 if (localStorage.getItem("agro_app_pin")) lockAppScreen();
 </script>
  <script>
-// 📲 1-क्लिक Install App बटन और कस्टम Icon (icon.png) सेटअप
+<script>
+// 🌾 BALAJI AGRO — HD Green & Gold 'BA AGRO' Desktop & Mobile App Icon Generator
 (function() {
-  // 1) डायनामिक PWA Manifest (icon.png के साथ) जोड़ना
+  // 1) Canvas से HD 'BA AGRO' आइकन इमेज बनाना
+  var c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  var ctx = c.getContext("2d");
+
+  // गहरा हरा और सुनहरा ग्रेडिएंट बैकग्राउंड
+  var grad = ctx.createLinearGradient(0, 0, 512, 512);
+  grad.addColorStop(0, "#064e3b");
+  grad.addColorStop(0.5, "#15803d");
+  grad.addColorStop(1, "#022c22");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // सुनहरा बॉर्डर
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 26;
+  ctx.strokeRect(13, 13, 486, 486);
+
+  // बड़ा सुनहरा 'BA' अक्षर
+  ctx.fillStyle = "#fde047";
+  ctx.font = "900 185px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("BA", 256, 200);
+
+  // नीचे सफेद पट्टी पर 'AGRO' बैज
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(75, 325, 362, 95);
+
+  ctx.fillStyle = "#064e3b";
+  ctx.font = "900 68px 'Segoe UI', sans-serif";
+  ctx.fillText("AGRO", 256, 375);
+
+  var iconDataUrl = c.toDataURL("image/png");
+
+  // 2) ब्राउज़र टैब आइकन अपडेट करना
+  document.querySelectorAll("link[rel*='icon']").forEach(function(el) { el.remove(); });
+  var fav = document.createElement("link");
+  fav.rel = "icon";
+  fav.type = "image/png";
+  fav.href = iconDataUrl;
+  document.head.appendChild(fav);
+
+  // 3) PWA Manifest में 'BA AGRO' आइकन जोड़ना
+  document.querySelectorAll("link[rel='manifest']").forEach(function(el) { el.remove(); });
   var manifestObj = {
-    name: document.title || "Smart Vyapar Pro",
-    short_name: "Vyapar Pro",
+    name: "BALAJI AGRO — कृषि सेवा केंद्र",
+    short_name: "BALAJI AGRO",
     start_url: location.href,
     display: "standalone",
-    background_color: "#090d16",
-    theme_color: "#0f172a",
+    background_color: "#022c22",
+    theme_color: "#064e3b",
     icons: [{
-      src: new URL("icon.png", location.href).href,
+      src: iconDataUrl,
       sizes: "512x512",
       type: "image/png"
     }]
@@ -1111,32 +1154,6 @@ if (localStorage.getItem("agro_app_pin")) lockAppScreen();
   mLink.rel = "manifest";
   mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifestObj)], { type: "application/json" }));
   document.head.appendChild(mLink);
-
-  // 2) Top Bar में '📲 Install App' बटन बनाना
-  var topBar = document.querySelector(".top-bar div:last-child");
-  var deferredPrompt = null;
-
-  if (topBar && !document.getElementById("pwa-install-btn")) {
-    var btn = document.createElement("button");
-    btn.id = "pwa-install-btn";
-    btn.type = "button";
-    btn.innerText = "📲 Install App";
-    btn.style.cssText = "background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border:1px solid #fde047; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;";
-    btn.onclick = function() {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        deferredPrompt.userChoice.then(function() { deferredPrompt = null; });
-      } else {
-        alert("📲 ऐप इंस्टॉल करने के लिए:\n\n• कंप्यूटर (Chrome/Edge): ऊपर एड्रेस बार के दाईं ओर बने 'Install' आइकन (🖥️⬇️) पर क्लिक करें।\n• मोबाइल (Chrome): ऊपर 3-डॉट (⋮) मेनू दबाएं और 'Install App' या 'Add to Home screen' चुनें।");
-      }
-    };
-    topBar.insertBefore(btn, topBar.firstChild);
-  }
-
-  window.addEventListener("beforeinstallprompt", function(e) {
-    e.preventDefault();
-    deferredPrompt = e;
-  });
 })();
 </script>
 </body>
