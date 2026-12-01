@@ -1759,5 +1759,177 @@ if (localStorage.getItem("agro_app_pin")) lockAppScreen();
   setInterval(initMultiItemCart, 600);
 })();
 </script>
+ <script>
+// 🔒 REMOTE KILL-SWITCH (घर बैठे Lock/Unlock) + 👆 FINGERPRINT BIOMETRIC LOCK
+(function() {
+  // ⚠️ यहाँ अपनी Google Sheet Web App URL पेस्ट करें:
+  var ADMIN_LICENSE_URL = "https://script.google.com/macros/s/AKfycbyX1W5nGEKinfLH1fyIxC04PzNY24dLIlWYB1iIOREJfgX91gHySVZBoarAVARBisKy/exec";
+
+  var REMOTE_BLOCK_FLAG = "vyapar_remote_blocked_v1";
+  var FP_CRED_KEY = "vyapar_fp_cred_id_v1";
+
+  // 1) वर्तमान डिवाइस ID निकालना (Mobile या Krishi दोनों के लिए)
+  function getCurrentDeviceId() {
+    if (typeof devId !== "undefined" && devId) return String(devId).trim().toUpperCase();
+    return (localStorage.getItem("svp_device_id") || localStorage.getItem("agro_device_id") || "").trim().toUpperCase();
+  }
+
+  // 2) एडमिन ब्लॉक स्क्रीन दिखाना
+  function enforceRemoteBlockUI() {
+    // लोकल सेव किया हुआ लाइसेंस हटाना
+    localStorage.removeItem("svp_license_info");
+    localStorage.removeItem("agro_license_info");
+
+    var badge = document.getElementById("license-status-badge");
+    if (badge) {
+      badge.innerHTML = "⛔ एडमिन (Ajay Thakur) द्वारा लाइसेंस बंद किया गया!";
+      badge.style.color = "#f87171";
+    }
+
+    var titleEl = document.getElementById("lic-modal-title");
+    var descEl = document.getElementById("lic-modal-desc");
+    if (titleEl) titleEl.innerText = "⛔ आपका लाइसेंस बंद (LOCK) कर दिया गया है!";
+    if (descEl) descEl.innerHTML = "इस डिवाइस का प्लान एडमिन द्वारा रोक दिया गया है। पुनः चालू करवाने के लिए <b>Ajay Thakur (8770878509)</b> से संपर्क करें:";
+
+    if (typeof openLicenseModal === "function") openLicenseModal(true);
+  }
+
+  // 3) बैकग्राउंड में Google Sheet से Remote Lock स्टेटस चेक करना
+  function checkRemoteAdminLock() {
+    var id = getCurrentDeviceId();
+    if (!id || !ADMIN_LICENSE_URL || ADMIN_LICENSE_URL.indexOf("http") !== 0) return;
+
+    fetch(ADMIN_LICENSE_URL + "?check_dev=" + encodeURIComponent(id))
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (res && res.licStatus === "BLOCKED") {
+          localStorage.setItem(REMOTE_BLOCK_FLAG, "YES");
+          enforceRemoteBlockUI();
+        } else if (res && res.licStatus === "ACTIVE") {
+          if (localStorage.getItem(REMOTE_BLOCK_FLAG) === "YES") {
+            localStorage.removeItem(REMOTE_BLOCK_FLAG);
+            alert("✅ आपका लाइसेंस एडमिन द्वारा पुनः चालू (UNLOCK) कर दिया गया है! अब आप अपनी Key डालकर अनलॉक कर सकते हैं।");
+          }
+        }
+      })
+      .catch(function() {});
+  }
+
+  // यदि पहले से ब्लॉक फ्लैग लगा है तो तुरंत लॉक रखें
+  if (localStorage.getItem(REMOTE_BLOCK_FLAG) === "YES") {
+    setTimeout(enforceRemoteBlockUI, 400);
+  }
+
+  // हर 15 सेकंड में एडमिन स्टेटस चेक करना
+  setTimeout(checkRemoteAdminLock, 1500);
+  setInterval(checkRemoteAdminLock, 15000);
+
+  // यदि ब्लॉक है तो नई Key डालने से भी रोकना जब तक अनलॉक न हो
+  var origActivate = window.activateLicenseKey;
+  window.activateLicenseKey = function() {
+    if (localStorage.getItem(REMOTE_BLOCK_FLAG) === "YES") {
+      return alert("⛔ यह डिवाइस एडमिन (Ajay Thakur — 8770878509) द्वारा LOCK है! पहले अनलॉक करवाएं।");
+    }
+    if (typeof origActivate === "function") origActivate.apply(this, arguments);
+  };
+
+  // 4) 👆 FINGERPRINT (बायोमेट्रिक) लॉक सिस्टम (PIN लॉक के साथ)
+  function setupFingerprintUI() {
+    var pinModal = document.getElementById("pin-lock-modal");
+    if (!pinModal || document.getElementById("fp-unlock-btn")) return;
+
+    var box = pinModal.querySelector(".modal-box");
+    if (!box) return;
+
+    // PIN लॉक स्क्रीन पर Fingerprint बटन जोड़ना
+    var fpBtn = document.createElement("button");
+    fpBtn.type = "button";
+    fpBtn.id = "fp-unlock-btn";
+    fpBtn.className = "abtn";
+    fpBtn.style.cssText = "width:100%; padding:10px; margin-top:8px; background:linear-gradient(135deg,#0284c7,#1d4ed8);";
+    fpBtn.innerText = "👆 Fingerprint / Face Lock से खोलें";
+    fpBtn.onclick = verifyFingerprintUnlock;
+    box.appendChild(fpBtn);
+
+    // Backup टैब में '👆 Fingerprint सेट करें' बटन जोड़ना
+    var bakPanel = document.getElementById("p-bak");
+    if (bakPanel && !document.getElementById("fp-setup-btn")) {
+      var allBtns = bakPanel.querySelectorAll("button");
+      var lastBtn = allBtns[allBtns.length - 1];
+      if (lastBtn && lastBtn.parentNode) {
+        var setFpBtn = document.createElement("button");
+        setFpBtn.type = "button";
+        setFpBtn.id = "fp-setup-btn";
+        setFpBtn.className = "abtn";
+        setFpBtn.style.background = "#0284c7";
+        setFpBtn.innerText = "👆 Fingerprint लॉक चालू करें";
+        setFpBtn.onclick = registerDeviceFingerprint;
+        lastBtn.parentNode.appendChild(setFpBtn);
+      }
+    }
+  }
+
+  async function registerDeviceFingerprint() {
+    if (!window.PublicKeyCredential) {
+      return alert("⚠️ इस ब्राउज़र या डिवाइस में Fingerprint सपोर्ट उपलब्ध नहीं है (केवल HTTPS वेबसाइट पर काम करता है)।");
+    }
+    try {
+      var challenge = new Uint8Array(32);
+      window.crypto.getRandomValues(challenge);
+      var userId = new Uint8Array(16);
+      window.crypto.getRandomValues(userId);
+
+      var cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: challenge,
+          rp: { name: "Vyapar Pro Security" },
+          user: { id: userId, name: "shop_owner", displayName: "Shop Owner" },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+          timeout: 60000
+        }
+      });
+
+      if (cred && cred.rawId) {
+        var b64 = btoa(String.fromCharCode.apply(null, new Uint8Array(cred.rawId)));
+        localStorage.setItem(FP_CRED_KEY, b64);
+        alert("✅ Fingerprint लॉक सफलतापूर्वक चालू हो गया है! (कृपया बैकअप के लिए 4-अंकों का PIN भी सेट रखें)");
+      }
+    } catch (err) {
+      alert("❌ Fingerprint सेट नहीं हो पाया। सुनिश्चित करें कि वेबसाइट HTTPS पर खुली है और फोन में स्क्रीन लॉक लगा है।");
+    }
+  }
+
+  async function verifyFingerprintUnlock() {
+    var savedB64 = localStorage.getItem(FP_CRED_KEY);
+    if (!savedB64) {
+      return alert("⚠️ पहले '☁️ डेटा बैकअप & PIN' टैब में जाकर '👆 Fingerprint लॉक चालू करें' दबाएं।");
+    }
+    try {
+      var rawBytes = Uint8Array.from(atob(savedB64), function(c) { return c.charCodeAt(0); });
+      var challenge = new Uint8Array(32);
+      window.crypto.getRandomValues(challenge);
+
+      var assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge: challenge,
+          allowCredentials: [{ id: rawBytes, type: "public-key" }],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+
+      if (assertion) {
+        document.getElementById("pin-lock-modal").style.display = "none";
+        document.getElementById("pin-unlock-inp").value = "";
+      }
+    } catch (err) {
+      alert("❌ Fingerprint मैच नहीं हुआ — कृपया 4-अंकों का PIN डालकर खोलें।");
+    }
+  }
+
+  setInterval(setupFingerprintUI, 700);
+})();
+</script>
 </body>
 </html>
